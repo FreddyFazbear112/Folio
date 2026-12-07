@@ -1,95 +1,111 @@
 import SwiftUI
 
 struct WelcomeView: View {
+    @EnvironmentObject private var auth: AuthManager
     var onContinue: () -> Void
     @State private var reveal = false
-    private let paper = Color(red: 0.075, green: 0.061, blue: 0.049)
+
     private let ink = Color(red: 0.96, green: 0.93, blue: 0.87)
-    private let walnut = Color(red: 0.48, green: 0.30, blue: 0.17)
+    private let gold = Color(red: 0.88, green: 0.70, blue: 0.45)
 
     var body: some View {
         ZStack {
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.15, green: 0.095, blue: 0.055), paper, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-                RadialGradient(colors: [Color(red: 0.85, green: 0.59, blue: 0.30).opacity(0.18), .clear], center: .center, startRadius: 4, endRadius: 260).ignoresSafeArea()
-            }
+            LinearGradient(
+                colors: [
+                    Color(red: 0.035, green: 0.027, blue: 0.022),
+                    Color(red: 0.14, green: 0.082, blue: 0.043),
+                    Color(red: 0.045, green: 0.034, blue: 0.027)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [Color(red: 0.72, green: 0.42, blue: 0.18).opacity(0.30), .clear],
+                center: .center,
+                startRadius: 10,
+                endRadius: 360
+            )
+            .ignoresSafeArea()
+
             VStack(spacing: 0) {
-                HStack {
-                    Text("FOLIO").font(.system(size: 12, weight: .bold, design: .rounded)).tracking(4).foregroundStyle(ink)
-                    Spacer()
-                    Text("THE ART OF SLOW READING").font(.system(size: 8, weight: .medium)).tracking(1.8).foregroundStyle(ink.opacity(0.48))
-                }
-                .foregroundStyle(ink)
-                .padding(.top, 16)
+                Spacer(minLength: 40)
 
-                Spacer(minLength: 24)
                 ZStack {
-                    Circle().stroke(ink.opacity(0.14), lineWidth: 1).frame(width: 270, height: 270)
-                    Circle().stroke(ink.opacity(0.08), lineWidth: 1).frame(width: 222, height: 222)
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(LinearGradient(colors: [walnut, Color(red: 0.28, green: 0.22, blue: 0.19)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 118, height: 174)
-                        .overlay {
-                            VStack(spacing: 10) {
-                                Rectangle().fill(.white.opacity(0.45)).frame(height: 1)
-                                Image(systemName: "leaf").font(.system(size: 24, weight: .ultraLight))
-                                Text("FOLIO").font(.system(size: 13, weight: .medium, design: .serif)).tracking(3)
-                                Spacer()
-                                Rectangle().fill(.white.opacity(0.45)).frame(height: 1)
-                            }
-                            .foregroundStyle(Color(red: 0.98, green: 0.87, blue: 0.68))
-                            .padding(12)
-                        }
-                        .shadow(color: .black.opacity(0.22), radius: 18, x: 8, y: 14)
-                        .rotation3DEffect(.degrees(reveal ? -8 : 5), axis: (x: 0.3, y: 1, z: 0), perspective: 0.65)
-                        .offset(x: reveal ? -4 : 5, y: reveal ? -3 : 5)
-                    Image(systemName: "sparkle").font(.system(size: 19, weight: .light)).offset(x: 105, y: -96)
-                    Image(systemName: "sparkle").font(.system(size: 11, weight: .light)).offset(x: -112, y: 79)
+                    Circle()
+                        .fill(gold.opacity(0.06))
+                        .frame(width: 230, height: 230)
+                        .blur(radius: 28)
+                    Image(systemName: "book.pages")
+                        .font(.system(size: 104, weight: .ultraLight))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(
+                            LinearGradient(colors: [Color(red: 1.0, green: 0.85, blue: 0.60), gold, Color(red: 0.55, green: 0.32, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .shadow(color: gold.opacity(0.24), radius: 24, x: 0, y: 12)
+                        .rotation3DEffect(.degrees(reveal ? -3 : 3), axis: (x: 0.2, y: 1, z: 0))
                 }
-                .foregroundStyle(walnut)
-                .padding(.bottom, 36)
+                .frame(height: 250)
 
-                Text("A LIFE BETWEEN\nTHE PAGES.")
-                    .font(.system(size: 37, weight: .regular, design: .serif))
-                    .tracking(-1.3)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(-2)
+                Text("Folio")
+                    .font(.system(size: 58, weight: .regular, design: .serif))
+                    .tracking(-1.5)
                     .foregroundStyle(ink)
-                Text("Your books, your reading rituals, your own little literary corner.")
-                    .font(.system(size: 14, design: .serif))
-                    .lineSpacing(4)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(ink.opacity(0.72))
-                    .frame(maxWidth: 290)
-                    .padding(.top, 14)
+                    .padding(.top, 8)
 
-                Spacer(minLength: 28)
-                Button(action: onContinue) {
-                    HStack {
-                        Text("Enter Folio")
-                        Spacer()
-                        Image(systemName: "arrow.right")
+                Text("Read. Explore. Belong.")
+                    .font(.system(size: 16, weight: .regular, design: .serif))
+                    .foregroundStyle(gold.opacity(0.92))
+                    .padding(.top, 9)
+
+                Spacer(minLength: 52)
+
+                VStack(spacing: 16) {
+                    Button(action: onContinue) {
+                        HStack {
+                            Text("Get Started")
+                            Spacer()
+                            Image(systemName: "arrow.right")
+                        }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.12, green: 0.075, blue: 0.04))
+                        .padding(.horizontal, 22)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
+                        .background(
+                            LinearGradient(colors: [Color(red: 0.94, green: 0.77, blue: 0.52), Color(red: 0.72, green: 0.49, blue: 0.27)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 15)
+                        )
+                        .shadow(color: gold.opacity(0.16), radius: 16, x: 0, y: 8)
                     }
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color(red: 0.10, green: 0.075, blue: 0.05))
-                    .padding(.horizontal, 21)
-                    .padding(.vertical, 17)
-                    .background(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.39), Color(red: 0.64, green: 0.43, blue: 0.23)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .buttonStyle(.plain)
+
+                    Button {
+                        auth.signInWithGoogle()
+                    } label: {
+                        Text("Sign In")
+                            .font(.system(size: 14, weight: .medium, design: .serif))
+                            .foregroundStyle(ink.opacity(0.86))
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 8)
-                Text("A QUIETER KIND OF SOCIAL READING")
+
+                Text("YOUR PERSONAL READING SPACE")
                     .font(.system(size: 8, weight: .medium))
-                    .tracking(1.7)
-                    .foregroundStyle(ink.opacity(0.5))
-                    .padding(.top, 17)
-                    .padding(.bottom, 22)
+                    .tracking(2.0)
+                    .foregroundStyle(ink.opacity(0.42))
+                    .padding(.top, 24)
+                    .padding(.bottom, 28)
             }
-            .padding(.horizontal, 28)
-            .opacity(reveal ? 1 : 0.9)
+            .padding(.horizontal, 34)
+            .opacity(reveal ? 1 : 0.92)
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) { reveal = true }
+            withAnimation(.easeInOut(duration: 4.0).repeatForever(autoreverses: true)) {
+                reveal = true
+            }
         }
     }
 }
