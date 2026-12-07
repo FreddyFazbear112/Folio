@@ -46,8 +46,8 @@ struct CommunityView: View {
                         }
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("A thoughtful corner for readers.").font(.system(size: 13, design: .serif).italic())
-                                if let notice { Text(notice).font(.system(size: 10)).foregroundStyle(.secondary) }
+                                Text("A thoughtful corner for readers.").font(.system(size: 13, design: .serif).italic()).foregroundStyle(FolioPalette.muted)
+                                if let notice { Text(notice).font(.system(size: 10)).foregroundStyle(FolioPalette.muted) }
                             }
                             Spacer()
                             Button { showingComposer = true } label: {
@@ -60,7 +60,7 @@ struct CommunityView: View {
                             VStack(spacing: 10) {
                                 Image(systemName: "text.book.closed").font(.system(size: 27, weight: .light))
                                 Text("A quiet room, for now.").font(.system(size: 20, design: .serif))
-                                Text(auth.user == nil ? "Sign in to share the first real reading note." : "No one has posted yet. You could be the first.")
+                                Text(auth.user == nil ? "Sign in to share the first real reading note." : "No one has posted yet. You could be the first.").foregroundStyle(FolioPalette.muted)
                                     .font(.system(size: 12, design: .serif)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                                 if auth.user != nil {
                                     Button("Write the first note") { showingComposer = true }
@@ -75,7 +75,7 @@ struct CommunityView: View {
                             ForEach(posts) { post in postCard(post) }
                         }
                     }
-                    .foregroundStyle(Color(red: 0.18, green: 0.20, blue: 0.17))
+                    .foregroundStyle(FolioPalette.cream)
                     .padding(22)
                 }
             }
