@@ -152,10 +152,8 @@ struct Folio3DBookReader: View {
                 coverImage = img
             }
 
-            try? await Task.sleep(for: .milliseconds(250))
-            withAnimation(.spring(response: 0.85, dampingFraction: 0.82)) {
-                isOpen = true
-            }
+            // Keep the book closed after its cinematic arrival. The reader opens it
+            // only when the user taps the physical cover, like opening a real edition.
         }
         .onChange(of: page) { _, newValue in
             if total > 0 {
@@ -512,8 +510,23 @@ keyLight.light = SCNLight()
 keyLight.light?.type = .omni
 keyLight.light?.intensity = 1050
 keyLight.light?.color = UIColor(red: 1.0, green: 0.90, blue: 0.74, alpha: 1.0)
+keyLight.light?.castsShadow = true
+keyLight.light?.shadowMode = .deferred
+keyLight.light?.shadowRadius = 9
+keyLight.light?.shadowColor = UIColor.black.withAlphaComponent(0.42)
 keyLight.position = SCNVector3(-1.4, 3.2, 6.2)
 root.addChildNode(keyLight)
+
+// A quiet, warm desk gives the book a physical point of contact and catches its shadow.
+let desk = SCNBox(width: 12, height: 0.16, length: 9, chamferRadius: 0.08)
+let deskMaterial = SCNMaterial()
+deskMaterial.diffuse.contents = UIColor(red: 0.105, green: 0.067, blue: 0.043, alpha: 1)
+deskMaterial.roughness.contents = 0.88
+desk.materials = [deskMaterial]
+let deskNode = SCNNode(geometry: desk)
+deskNode.position = SCNVector3(0, -2.30, -0.12)
+deskNode.castsShadow = false
+root.addChildNode(deskNode)
 let fillLight = SCNNode()
 fillLight.light = SCNLight()
 fillLight.light?.type = .ambient
@@ -523,9 +536,18 @@ root.addChildNode(fillLight)
 let camera = SCNCamera()
 camera.fieldOfView = 34
 let camNode = SCNNode()
+camNode.name = "reader-camera"
 camNode.camera = camera
-camNode.position = SCNVector3(0, -0.1, 10.6)
+// Start a little wider, then glide toward the closed cover as the reader appears.
+camNode.position = SCNVector3(0, -0.1, 13.0)
 root.addChildNode(camNode)
+camNode.runAction(
+    SCNAction.move(
+        to: SCNVector3(0, -0.1, 10.6),
+        duration: 1.15
+    ),
+    forKey: "cinematic-arrival"
+)
 return scene
 }
 private func makeCurvedPageGeometry(width: Float, height: Float, isLeft: Bool) -> SCNGeometry {
