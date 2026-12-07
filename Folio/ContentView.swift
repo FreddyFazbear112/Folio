@@ -8,6 +8,8 @@ enum FolioPalette {
     static let gold = Color(red: 0.85, green: 0.71, blue: 0.49)
     static let cream = Color(red: 0.96, green: 0.93, blue: 0.87)
     static let muted = Color(red: 0.68, green: 0.63, blue: 0.56)
+    static let walnut = Color(red: 0.20, green: 0.14, blue: 0.10)
+    static let goldSoft = Color(red: 0.85, green: 0.71, blue: 0.49).opacity(0.13)
 }
 
 enum FolioTab: Hashable { case home, library, discover, stats, more }
@@ -23,7 +25,10 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            FolioPalette.bg.ignoresSafeArea()
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.12, green: 0.085, blue: 0.06), FolioPalette.bg, Color(red: 0.045, green: 0.04, blue: 0.035)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+                RadialGradient(colors: [FolioPalette.gold.opacity(0.075), .clear], center: .topTrailing, startRadius: 8, endRadius: 420).ignoresSafeArea()
+            }
             if !hasWelcomed {
                 WelcomeView {
                     withAnimation(.easeInOut(duration: 0.35)) { hasWelcomed = true }
@@ -81,28 +86,40 @@ struct ContentView: View {
     }
 
     private var darkTabBar: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 5) {
             tabBtn(.home, "Home", "house.fill")
             tabBtn(.library, "Library", "books.vertical.fill")
             tabBtn(.discover, "Discover", "magnifyingglass")
             tabBtn(.stats, "Stats", "chart.bar.fill")
             tabBtn(.more, "More", "ellipsis")
         }
-        .padding(.top, 10)
-        .padding(.bottom, 6)
-        .background(FolioPalette.card.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(FolioPalette.border).frame(height: 1) }
+        .padding(.horizontal, 9)
+        .padding(.top, 8)
+        .padding(.bottom, 7)
+        .background {
+            RoundedRectangle(cornerRadius: 23).fill(.ultraThinMaterial)
+                .overlay(RoundedRectangle(cornerRadius: 23).fill(FolioPalette.card.opacity(0.88)))
+                .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+                .shadow(color: .black.opacity(0.28), radius: 22, x: 0, y: 8)
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 5)
     }
 
     private func tabBtn(_ target: FolioTab, _ title: String, _ icon: String) -> some View {
         let active = tab == target
-        return Button { tab = target } label: {
-            VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 16, weight: active ? .semibold : .regular))
-                Text(title).font(.system(size: 10, weight: active ? .semibold : .medium))
+        return Button {
+            SoundEffects.softTap()
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = target }
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 17, weight: active ? .semibold : .regular)).symbolEffect(.bounce, value: active)
+                Text(title.uppercased()).font(.system(size: 8, weight: active ? .bold : .medium)).tracking(0.8)
             }
-            .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted)
-            .frame(maxWidth: .infinity)
+            .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted.opacity(0.82))
+            .frame(maxWidth: .infinity).frame(height: 48)
+            .background { if active { RoundedRectangle(cornerRadius: 15).fill(FolioPalette.goldSoft).overlay(alignment: .top) { Capsule().fill(FolioPalette.gold).frame(width: 18, height: 2).offset(y: -1) } } }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -118,21 +135,21 @@ struct FolioHomeTab: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Text("Folio")
-                        .font(.system(size: 34, design: .serif))
-                        .foregroundStyle(FolioPalette.cream)
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("F O L I O").font(.system(size: 10, weight: .bold)).tracking(3.2).foregroundStyle(FolioPalette.gold)
+                        Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).uppercased()).font(.system(size: 9, weight: .medium)).tracking(1.2).foregroundStyle(FolioPalette.muted)
+                    }
                     Spacer()
                     Button(action: onProfile) {
-                        Image(systemName: "person.crop.circle")
-                            .font(.system(size: 22))
-                            .foregroundStyle(FolioPalette.gold)
-                    }
+                        Image(systemName: "person.crop.circle.fill").font(.system(size: 23, weight: .light)).foregroundStyle(FolioPalette.gold)
+                            .frame(width: 43, height: 43).background(FolioPalette.goldSoft, in: Circle()).overlay(Circle().strokeBorder(FolioPalette.gold.opacity(0.2), lineWidth: 1))
+                    }.buttonStyle(.plain)
                 }
-
-                Text("Good evening,\nReader 👋")
-                    .font(.system(size: 24, design: .serif))
-                    .foregroundStyle(FolioPalette.cream)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(greetingTitle).font(.system(size: 30, design: .serif)).tracking(-0.7).foregroundStyle(FolioPalette.cream)
+                    Text("A little more time between the pages.").font(.system(size: 13, design: .serif).italic()).foregroundStyle(FolioPalette.muted)
+                }.padding(.top, 6)
 
                 if let current = library.continueReadingBook {
                     continueCard(current)
@@ -177,6 +194,13 @@ struct FolioHomeTab: View {
             .padding(.top, 12)
             .padding(.bottom, 24)
         }
+    }
+
+    private var greetingTitle: String {
+        let hour = Calendar.current.component(.hour, from: .now)
+        let greeting = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening")
+        let reader = UserDefaults.standard.string(forKey: "folio.readerName")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return reader.isEmpty ? "\(greeting), reader." : "\(greeting), \(reader)."
     }
 
     private func continueCard(_ book: Book) -> some View {
