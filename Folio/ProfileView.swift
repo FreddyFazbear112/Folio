@@ -5,6 +5,7 @@ import UIKit
 struct ProfileView: View {
     @EnvironmentObject private var auth: AuthManager
     @AppStorage("folio.readerName") private var name = ""
+    @AppStorage("folio.hasWelcomed") private var hasWelcomed = true
     @AppStorage("folio.readerBio") private var bio = ""
     @State private var photo: PhotosPickerItem?
     @State private var isSaving = false
@@ -57,6 +58,29 @@ struct ProfileView: View {
                                 .lineLimit(2...4).textFieldStyle(.roundedBorder)
                         }
                          .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("YOUR FOLIO")
+                                .font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold)
+                            Button {
+                                hasWelcomed = false
+                            } label: {
+                                HStack(spacing: 11) {
+                                    Image(systemName: "book.pages").foregroundStyle(FolioPalette.gold)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Replay the introduction").font(.system(size: 13, weight: .medium, design: .serif)).foregroundStyle(FolioPalette.cream)
+                                        Text("Visit the Folio tutorial again").font(.system(size: 10, design: .serif)).foregroundStyle(FolioPalette.muted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "arrow.counterclockwise").font(.system(size: 11)).foregroundStyle(FolioPalette.gold)
+                                }
+                                .padding(13).background(FolioPalette.cardElevated, in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 14) {
                             Text("YOUR ACCOUNT").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold).foregroundStyle(FolioPalette.gold)
