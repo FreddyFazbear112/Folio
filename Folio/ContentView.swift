@@ -86,39 +86,34 @@ struct ContentView: View {
     }
 
     private var darkTabBar: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 0) {
             tabBtn(.home, "Home", "house.fill")
-            tabBtn(.library, "Library", "books.vertical.fill")
-            tabBtn(.discover, "Discover", "magnifyingglass")
-            tabBtn(.stats, "Stats", "chart.bar.fill")
+            tabBtn(.library, "Library", "book")
+            tabBtn(.discover, "Discover", "safari")
+            tabBtn(.stats, "Stats", "chart.bar")
             tabBtn(.more, "More", "ellipsis")
         }
-        .padding(.horizontal, 9)
-        .padding(.top, 8)
-        .padding(.bottom, 7)
-        .background {
-            RoundedRectangle(cornerRadius: 23).fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 23).fill(FolioPalette.card.opacity(0.88)))
-                .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-                .shadow(color: .black.opacity(0.28), radius: 22, x: 0, y: 8)
-        }
-        .padding(.horizontal, 12)
+        .padding(.top, 1)
         .padding(.bottom, 5)
+        .background(FolioPalette.bg.opacity(0.98))
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.10)).frame(height: 1) }
     }
 
     private func tabBtn(_ target: FolioTab, _ title: String, _ icon: String) -> some View {
         let active = tab == target
         return Button {
             SoundEffects.softTap()
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = target }
+            withAnimation(.easeInOut(duration: 0.22)) { tab = target }
         } label: {
             VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 17, weight: active ? .semibold : .regular)).symbolEffect(.bounce, value: active)
-                Text(title.uppercased()).font(.system(size: 8, weight: active ? .bold : .medium)).tracking(0.8)
+                ZStack(alignment: .top) {
+                    if active { Capsule().fill(FolioPalette.gold).frame(width: 34, height: 2).offset(y: -8) }
+                    Image(systemName: icon).font(.system(size: 19, weight: active ? .semibold : .regular))
+                }
+                Text(title).font(.system(size: 10, weight: active ? .semibold : .regular, design: .serif))
             }
-            .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted.opacity(0.82))
-            .frame(maxWidth: .infinity).frame(height: 48)
-            .background { if active { RoundedRectangle(cornerRadius: 15).fill(FolioPalette.goldSoft).overlay(alignment: .top) { Capsule().fill(FolioPalette.gold).frame(width: 18, height: 2).offset(y: -1) } } }
+            .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted)
+            .frame(maxWidth: .infinity).frame(height: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -136,20 +131,25 @@ struct FolioHomeTab: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("F O L I O").font(.system(size: 10, weight: .bold)).tracking(3.2).foregroundStyle(FolioPalette.gold)
-                        Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()).uppercased()).font(.system(size: 9, weight: .medium)).tracking(1.2).foregroundStyle(FolioPalette.muted)
-                    }
+                    Text("Folio")
+                        .font(.system(size: 35, weight: .regular, design: .serif))
+                        .tracking(-1.2)
+                        .foregroundStyle(FolioPalette.cream)
                     Spacer()
                     Button(action: onProfile) {
-                        Image(systemName: "person.crop.circle.fill").font(.system(size: 23, weight: .light)).foregroundStyle(FolioPalette.gold)
-                            .frame(width: 43, height: 43).background(FolioPalette.goldSoft, in: Circle()).overlay(Circle().strokeBorder(FolioPalette.gold.opacity(0.2), lineWidth: 1))
+                        Image(systemName: "person.crop.circle")
+                            .font(.system(size: 25, weight: .light))
+                            .foregroundStyle(FolioPalette.gold)
+                            .frame(width: 42, height: 42)
                     }.buttonStyle(.plain)
                 }
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(greetingTitle).font(.system(size: 30, design: .serif)).tracking(-0.7).foregroundStyle(FolioPalette.cream)
-                    Text("A little more time between the pages.").font(.system(size: 13, design: .serif).italic()).foregroundStyle(FolioPalette.muted)
-                }.padding(.top, 6)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(greetingTitle)
+                        .font(.system(size: 29, weight: .regular, design: .serif))
+                        .tracking(-0.8)
+                        .lineSpacing(-1)
+                        .foregroundStyle(FolioPalette.cream)
+                }.padding(.top, 2)
 
                 if let current = library.continueReadingBook {
                     continueCard(current)
@@ -200,7 +200,7 @@ struct FolioHomeTab: View {
         let hour = Calendar.current.component(.hour, from: .now)
         let greeting = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening")
         let reader = UserDefaults.standard.string(forKey: "folio.readerName")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return reader.isEmpty ? "\(greeting), reader." : "\(greeting), \(reader)."
+        return reader.isEmpty ? "\(greeting),\\nReader 👋" : "\(greeting),\\n\(reader) 👋"
     }
 
     private func continueCard(_ book: Book) -> some View {
@@ -224,23 +224,28 @@ struct FolioHomeTab: View {
                 .buttonStyle(.plain)
             }
             .padding(14)
-            .background(FolioPalette.cardElevated, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+            .background {
+                RoundedRectangle(cornerRadius: 18).fill(
+                    LinearGradient(colors: [Color(red: 0.19, green: 0.14, blue: 0.11), FolioPalette.card], startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.13), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.20), radius: 18, x: 0, y: 10)
         }
         .buttonStyle(.plain)
     }
 
     private func statBox(_ icon: String, _ title: String, _ count: String) -> some View {
         Button(action: onSeeLibrary) {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: icon).foregroundStyle(FolioPalette.gold)
-                Text(title).font(.caption.weight(.medium)).foregroundStyle(FolioPalette.cream).lineLimit(1)
-                Text(count).font(.caption2).foregroundStyle(FolioPalette.muted)
+            VStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 21, weight: .regular)).foregroundStyle(FolioPalette.gold)
+                Text(title).font(.system(size: 11, weight: .medium, design: .serif)).foregroundStyle(FolioPalette.cream).lineLimit(2).multilineTextAlignment(.center)
+                Text("((count))").font(.system(size: 10)).foregroundStyle(FolioPalette.muted)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FolioPalette.border, lineWidth: 1))
+            .frame(maxWidth: .infinity).frame(height: 104)
+            .padding(.horizontal, 5)
+            .background(FolioPalette.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
