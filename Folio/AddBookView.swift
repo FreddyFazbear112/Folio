@@ -233,7 +233,7 @@ struct FolioImportModal: View {
 
     var body: some View {
         ZStack {
-            FolioPalette.bg.ignoresSafeArea()
+            FolioAtmosphere(strength: 0.12)
             VStack(spacing: 18) {
                 HStack {
                     Button { dismiss() } label: {
