@@ -330,7 +330,7 @@ let scoped = src.startAccessingSecurityScopedResource()
 defer { if scoped { src.stopAccessingSecurityScopedResource() } }
 do {
 let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-let name = "(UUID().uuidString)-(src.lastPathComponent)"
+let name = "\(UUID().uuidString)-\(src.lastPathComponent)"
 let dst = docs.appendingPathComponent(name)
 try FileManager.default.copyItem(at: src, to: dst)
 let cleanTitle = src.deletingPathExtension().lastPathComponent

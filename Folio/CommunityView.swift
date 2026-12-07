@@ -1,5 +1,112 @@
 import SwiftUI
 
+/// Discovery uses the same book catalogue as shelf search, presented as editorial shelves.
+struct CommunityView: View {
+    @State private var selectedGenre = "Fantasy"
+    @State private var results: [CatalogueBook] = []
+    @State private var loading = false
+    @State private var errorText: String?
+    @State private var showReadingRoom = false
+    var body: some View {
+        ZStack {
+            FolioAtmosphere(strength: 0.20)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("A WORLD OF STORIES").font(.system(size: 8, weight: .semibold)).tracking(2).foregroundStyle(FolioPalette.gold)
+                            Text("Discover").font(.system(size: 34, design: .serif)).foregroundStyle(FolioPalette.cream)
+                        }
+                        Spacer()
+                        Button { showReadingRoom = true } label: {
+                            Image(systemName: "text.book.closed").font(.system(size: 19)).foregroundStyle(FolioPalette.gold)
+                                .frame(width: 42, height: 42).background(FolioPalette.card, in: Circle())
+                        }.buttonStyle(.plain)
+                    }
+                    ZStack(alignment: .bottomLeading) {
+                        Image("LibraryRoom").resizable().scaledToFill().frame(height: 205).clipped()
+                            .overlay(LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("CURATED FOR YOUR NEXT CHAPTER").font(.system(size: 8, weight: .semibold)).tracking(1.5).foregroundStyle(FolioPalette.gold)
+                            Text("Epic Reads\nFor Every Mood").font(.system(size: 27, design: .serif)).foregroundStyle(FolioPalette.cream)
+                            Text("Find a story worth staying up for.").font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.cream.opacity(0.75))
+                        }.padding(17)
+                    }.clipShape(RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(FolioPalette.gold.opacity(0.22), lineWidth: 0.8))
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Popular Categories").font(.system(size: 22, design: .serif)).foregroundStyle(FolioPalette.cream)
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+                            genreTile("Fantasy", symbol: "sparkles", color: Color(red: 0.22, green: 0.34, blue: 0.47))
+                            genreTile("Mystery", symbol: "eye", color: Color(red: 0.36, green: 0.25, blue: 0.22))
+                            genreTile("Sci-Fi", symbol: "moon.stars", color: Color(red: 0.20, green: 0.30, blue: 0.37))
+                            genreTile("Romance", symbol: "heart", color: Color(red: 0.43, green: 0.24, blue: 0.25))
+                            genreTile("Classics", symbol: "book.closed", color: Color(red: 0.37, green: 0.30, blue: 0.22))
+                            genreTile("Adventure", symbol: "mountain.2", color: Color(red: 0.25, green: 0.35, blue: 0.27))
+                        }
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(selectedGenre == "Fantasy" ? "Popular in Fantasy" : "Explore \(selectedGenre)")
+                            .font(.system(size: 22, design: .serif)).foregroundStyle(FolioPalette.cream)
+                        Spacer()
+                        if loading { ProgressView().tint(FolioPalette.gold).scaleEffect(0.8) }
+                    }
+                    if let errorText {
+                        Text(errorText).font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted)
+                    }
+                    if results.isEmpty && !loading {
+                        Text("Choose a category to discover books from the catalogue.")
+                            .font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted).padding(.vertical, 14)
+                    } else {
+                        ForEach(results.prefix(8)) { item in
+                            HStack(spacing: 12) {
+                                AsyncImage(url: URL(string: item.coverURL ?? "")) { image in image.resizable().scaledToFill() } placeholder: {
+                                    RoundedRectangle(cornerRadius: 5).fill(FolioPalette.cardElevated).overlay(Image(systemName: "book.closed").foregroundStyle(FolioPalette.gold))
+                                }.frame(width: 58, height: 82).clipShape(RoundedRectangle(cornerRadius: 5))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(item.title).font(.system(size: 15, design: .serif)).foregroundStyle(FolioPalette.cream).lineLimit(2)
+                                    Text(item.author).font(.system(size: 11)).foregroundStyle(FolioPalette.muted).lineLimit(1)
+                                    Text(item.sourceLabel).font(.system(size: 9)).foregroundStyle(FolioPalette.gold)
+                                }
+                                Spacer()
+                                Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(FolioPalette.gold)
+                            }.padding(10).background(FolioPalette.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 13))
+                        }
+                    }
+                }.padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 28)
+            }
+        }
+        .task { await load("Fantasy") }
+        .sheet(isPresented: $showReadingRoom) { FolioCommunityView() }
+    }
+
+    private func genreTile(_ title: String, symbol: String, color: Color) -> some View {
+        Button {
+            selectedGenre = title
+            Task { await load(title) }
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                RoundedRectangle(cornerRadius: 12).fill(LinearGradient(colors: [color, color.opacity(0.38)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Image(systemName: symbol).font(.system(size: 28, weight: .ultraLight)).foregroundStyle(.white.opacity(0.38)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(10)
+                Text(title).font(.system(size: 12, design: .serif)).foregroundStyle(.white).padding(10)
+            }.frame(height: 88).overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.09), lineWidth: 0.8))
+        }.buttonStyle(.plain)
+    }
+
+    @MainActor private func load(_ genre: String) async {
+        loading = true
+        errorText = nil
+        defer { loading = false }
+        do {
+            let term = genre == "Sci-Fi" ? "science fiction" : genre == "Classics" ? "classic literature" : genre.lowercased()
+            results = try await BookLookupService().searchCatalogue(query: term)
+        } catch {
+            results = []
+            errorText = "The catalogue is taking a moment. Please try again."
+        }
+    }
+}
+
+import SwiftUI
+
 struct CommunityPost: Identifiable {
     let id: String
     let name: String
@@ -11,7 +118,7 @@ struct CommunityPost: Identifiable {
     let mark: String
 }
 
-struct CommunityView: View {
+struct FolioCommunityView: View {
     @EnvironmentObject private var auth: AuthManager
     @AppStorage("folio.readerName") private var readerName = ""
     @State private var liked: Set<String> = []
