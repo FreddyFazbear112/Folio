@@ -360,7 +360,7 @@ UIColor(red: 0.09, green: 0.07, blue: 0.06, alpha: 1)
 ]
 let grad = CGGradient(
 colorsSpace: CGColorSpaceCreateDeviceRGB(),
-colors: colors.map(.cgColor) as CFArray,
+colors: colors.map { $0.cgColor } as CFArray,
 locations: [0, 1]
 )!
 ctx.cgContext.drawLinearGradient(grad, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
