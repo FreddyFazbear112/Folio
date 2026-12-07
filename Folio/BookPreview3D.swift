@@ -98,19 +98,37 @@ struct BookPreview3D: View {
                         .font(.caption)
                     }
 
-                    Button {
-                        library.markOpened(liveBook)
-                        onOpenReader(liveBook)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "play.fill")
-                            Text(liveBook.progressPercent > 0 ? "Continue Reading" : "Open 3D Book")
+                    if library.digitalFileURL(for: liveBook) != nil {
+                        Button {
+                            library.markOpened(liveBook)
+                            onOpenReader(liveBook)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "book.pages")
+                                Text(liveBook.progressPercent > 0 ? "Continue Reading" : "Open 3D Book")
+                            }
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(FolioPalette.gold, in: RoundedRectangle(cornerRadius: 14))
                         }
-                        .font(.headline)
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(FolioPalette.gold, in: RoundedRectangle(cornerRadius: 14))
+                    } else {
+                        HStack(spacing: 10) {
+                            Image(systemName: "doc.badge.plus").foregroundStyle(FolioPalette.gold)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Your physical copy, ready for its digital edition")
+                                    .font(.system(size: 12, weight: .medium, design: .serif))
+                                    .foregroundStyle(FolioPalette.cream)
+                                Text("Import a PDF or EPUB from your Library to read it in the 3D book.")
+                                    .font(.system(size: 10, design: .serif))
+                                    .foregroundStyle(FolioPalette.muted)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FolioPalette.gold.opacity(0.18), lineWidth: 0.8))
                     }
 
                     Button {
