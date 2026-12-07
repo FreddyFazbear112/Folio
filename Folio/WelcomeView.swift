@@ -3,26 +3,29 @@ import SwiftUI
 struct WelcomeView: View {
     var onContinue: () -> Void
     @State private var reveal = false
-    private let paper = Color(red: 0.96, green: 0.94, blue: 0.89)
-    private let ink = Color(red: 0.18, green: 0.20, blue: 0.17)
-    private let walnut = Color(red: 0.43, green: 0.31, blue: 0.25)
+    private let paper = Color(red: 0.075, green: 0.061, blue: 0.049)
+    private let ink = Color(red: 0.96, green: 0.93, blue: 0.87)
+    private let walnut = Color(red: 0.48, green: 0.30, blue: 0.17)
 
     var body: some View {
         ZStack {
-            paper.ignoresSafeArea()
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.15, green: 0.095, blue: 0.055), paper, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+                RadialGradient(colors: [Color(red: 0.85, green: 0.59, blue: 0.30).opacity(0.18), .clear], center: .center, startRadius: 4, endRadius: 260).ignoresSafeArea()
+            }
             VStack(spacing: 0) {
                 HStack {
-                    Text("FOLIO").font(.system(size: 12, weight: .bold, design: .rounded)).tracking(4)
+                    Text("FOLIO").font(.system(size: 12, weight: .bold, design: .rounded)).tracking(4).foregroundStyle(ink)
                     Spacer()
-                    Text("EST. FOR READERS").font(.system(size: 8, weight: .medium)).tracking(1.8).foregroundStyle(ink.opacity(0.42))
+                    Text("THE ART OF SLOW READING").font(.system(size: 8, weight: .medium)).tracking(1.8).foregroundStyle(ink.opacity(0.48))
                 }
                 .foregroundStyle(ink)
                 .padding(.top, 16)
 
                 Spacer(minLength: 24)
                 ZStack {
-                    Circle().stroke(ink.opacity(0.12), lineWidth: 1).frame(width: 270, height: 270)
-                    Circle().stroke(ink.opacity(0.07), lineWidth: 1).frame(width: 222, height: 222)
+                    Circle().stroke(ink.opacity(0.14), lineWidth: 1).frame(width: 270, height: 270)
+                    Circle().stroke(ink.opacity(0.08), lineWidth: 1).frame(width: 222, height: 222)
                     RoundedRectangle(cornerRadius: 5)
                         .fill(LinearGradient(colors: [walnut, Color(red: 0.28, green: 0.22, blue: 0.19)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 118, height: 174)
@@ -34,7 +37,7 @@ struct WelcomeView: View {
                                 Spacer()
                                 Rectangle().fill(.white.opacity(0.45)).frame(height: 1)
                             }
-                            .foregroundStyle(Color(red: 0.96, green: 0.91, blue: 0.82))
+                            .foregroundStyle(Color(red: 0.98, green: 0.87, blue: 0.68))
                             .padding(12)
                         }
                         .shadow(color: .black.opacity(0.22), radius: 18, x: 8, y: 14)
@@ -56,7 +59,7 @@ struct WelcomeView: View {
                     .font(.system(size: 14, design: .serif))
                     .lineSpacing(4)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(ink.opacity(0.66))
+                    .foregroundStyle(ink.opacity(0.72))
                     .frame(maxWidth: 290)
                     .padding(.top, 14)
 
@@ -68,17 +71,17 @@ struct WelcomeView: View {
                         Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(paper)
+                    .foregroundStyle(Color(red: 0.10, green: 0.075, blue: 0.05))
                     .padding(.horizontal, 21)
                     .padding(.vertical, 17)
-                    .background(ink)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .background(LinearGradient(colors: [Color(red: 0.83, green: 0.65, blue: 0.39), Color(red: 0.64, green: 0.43, blue: 0.23)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(.horizontal, 8)
                 Text("A QUIETER KIND OF SOCIAL READING")
                     .font(.system(size: 8, weight: .medium))
                     .tracking(1.7)
-                    .foregroundStyle(ink.opacity(0.4))
+                    .foregroundStyle(ink.opacity(0.5))
                     .padding(.top, 17)
                     .padding(.bottom, 22)
             }
