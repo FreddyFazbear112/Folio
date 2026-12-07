@@ -16,18 +16,18 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.96, green: 0.94, blue: 0.89).ignoresSafeArea()
+                FolioPalette.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 25) {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("THE READER'S EDITION").font(.system(size: 9, weight: .semibold)).tracking(2)
-                                Text("Your corner of Folio").font(.system(size: 29, design: .serif))
+                                Text("FOLIO · YOUR SPACE").font(.system(size: 9, weight: .semibold)).tracking(2).foregroundStyle(FolioPalette.gold)
+                                Text("Your reading identity").font(.system(size: 29, design: .serif)).foregroundStyle(FolioPalette.cream)
                             }
                             Spacer()
-                            Image(systemName: "leaf").font(.system(size: 18, weight: .light))
+                            Image(systemName: "sparkles").font(.system(size: 18, weight: .light)).foregroundStyle(FolioPalette.gold)
                         }
-                        .foregroundStyle(Color(red: 0.18, green: 0.20, blue: 0.17))
+                        .foregroundStyle(FolioPalette.cream)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(spacing: 12) {
                             PhotosPicker(selection: $photo, matching: .images) {
@@ -43,23 +43,23 @@ struct ProfileView: View {
                                             .foregroundStyle(Color(red: 0.55, green: 0.52, blue: 0.44))
                                     }
                                 }
-                                .frame(width: 108, height: 108).clipShape(Circle()).overlay(Circle().stroke(Color(red: 0.43, green: 0.31, blue: 0.25).opacity(0.3), lineWidth: 1)).padding(5).background(Circle().fill(.white.opacity(0.42)))
+                                .frame(width: 108, height: 108).clipShape(Circle()) .overlay(Circle().stroke(FolioPalette.gold.opacity(0.35), lineWidth: 1)).padding(5).background(Circle().fill(FolioPalette.cardElevated))
                             }
                             Text(name.isEmpty ? "Your reading profile" : name).font(.system(size: 27, design: .serif))
-                            Text(auth.user?.email ?? "Not signed in").font(.system(size: 11)).tracking(1.2).foregroundStyle(.secondary)
+                            Text(auth.user?.email ?? "NOT SIGNED IN").font(.system(size: 10)).tracking(1.2).foregroundStyle(FolioPalette.muted)
                         }
                         .padding(.top, 4)
 
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("A LITTLE ABOUT YOU").font(.system(size: 10, weight: .semibold)).tracking(1.6)
+                            Text("A LITTLE ABOUT YOU").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold)
                             TextField("Your name", text: $name).textFieldStyle(.roundedBorder)
                             TextField("A line or two about your reading life", text: $bio, axis: .vertical)
                                 .lineLimit(2...4).textFieldStyle(.roundedBorder)
                         }
-                        .padding(19).background(.white.opacity(0.55)).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.055), lineWidth: 1))
+                         .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("YOUR ACCOUNT").font(.system(size: 10, weight: .semibold)).tracking(1.6)
+                            Text("YOUR ACCOUNT").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold)
                             if let user = auth.user {
                                 Label(user.isEmailVerified ? "Account connected" : "Google account connected", systemImage: "checkmark.seal")
                                     .font(.system(size: 13, design: .serif))
@@ -72,13 +72,13 @@ struct ProfileView: View {
                                         Text("Continue with Google")
                                     }
                                     .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(Color(red: 0.96, green: 0.94, blue: 0.89))
+                                    .foregroundStyle(Color.black)
                                     .frame(maxWidth: .infinity).padding(.vertical, 14)
-                                    .background(Color(red: 0.18, green: 0.20, blue: 0.17))
+                                    .background(FolioPalette.gold)
                                     .clipShape(Capsule())
                                 }
                                 Text(auth.isConfigured ? "Sign in to keep your reading identity with you." : "Connect Firebase to enable Google sign-in.")
-                                    .font(.system(size: 11, design: .serif)).foregroundStyle(.secondary)
+                                    .font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted)
                             }
                             Button {
                                 Task { await saveProfile() }
