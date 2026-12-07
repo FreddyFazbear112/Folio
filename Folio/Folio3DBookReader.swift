@@ -452,6 +452,7 @@ SCNTransaction.commit()
 private func buildBookScene() -> SCNScene {
 let scene = SCNScene()
 let root = scene.rootNode
+buildReadingRoom(in: root)
 let assembly = SCNNode()
 assembly.name = "book-assembly"
 assembly.eulerAngles = SCNVector3(-0.22, 0, 0)
@@ -528,6 +529,147 @@ camNode.position = SCNVector3(0, -0.1, 10.6)
 root.addChildNode(camNode)
 return scene
 }
+
+private func buildReadingRoom(in root: SCNNode) {
+    // A restrained, warm library set: the book remains the hero while the room
+    // gives it believable scale, contact surfaces, and layered depth.
+    let wallMaterial = SCNMaterial()
+    wallMaterial.diffuse.contents = UIColor(red: 0.075, green: 0.060, blue: 0.052, alpha: 1)
+    wallMaterial.roughness.contents = 0.96
+
+    let wall = SCNBox(width: 14, height: 10, length: 0.18, chamferRadius: 0)
+    wall.materials = [wallMaterial]
+    let wallNode = SCNNode(geometry: wall)
+    wallNode.position = SCNVector3(0, 1.0, -3.65)
+    root.addChildNode(wallNode)
+
+    let wood = SCNMaterial()
+    wood.diffuse.contents = UIColor(red: 0.19, green: 0.105, blue: 0.062, alpha: 1)
+    wood.roughness.contents = 0.58
+    wood.metalness.contents = 0.04
+
+    let deskTop = SCNBox(width: 8.2, height: 0.18, length: 5.8, chamferRadius: 0.07)
+    deskTop.materials = [wood]
+    let deskNode = SCNNode(geometry: deskTop)
+    deskNode.position = SCNVector3(0, -2.34, -0.42)
+    root.addChildNode(deskNode)
+
+    let trim = SCNMaterial()
+    trim.diffuse.contents = UIColor(red: 0.48, green: 0.31, blue: 0.16, alpha: 1)
+    trim.metalness.contents = 0.42
+    trim.roughness.contents = 0.38
+    let brassLine = SCNBox(width: 8.05, height: 0.018, length: 0.025, chamferRadius: 0.006)
+    brassLine.materials = [trim]
+    let brassNode = SCNNode(geometry: brassLine)
+    brassNode.position = SCNVector3(0, -2.245, 2.43)
+    root.addChildNode(brassNode)
+
+    for x: Float in [-3.72, 3.72] {
+        for z: Float in [-2.55, 1.62] {
+            let leg = SCNBox(width: 0.22, height: 1.48, length: 0.22, chamferRadius: 0.035)
+            leg.materials = [wood]
+            let legNode = SCNNode(geometry: leg)
+            legNode.position = SCNVector3(x, -3.16, z)
+            root.addChildNode(legNode)
+        }
+    }
+
+    // Narrow bookcases frame the composition without competing with the book.
+    let shelfWood = SCNMaterial()
+    shelfWood.diffuse.contents = UIColor(red: 0.105, green: 0.066, blue: 0.047, alpha: 1)
+    shelfWood.roughness.contents = 0.82
+    for side: Float in [-1, 1] {
+        let x = side * 3.42
+        let upright = SCNBox(width: 0.16, height: 5.3, length: 0.46, chamferRadius: 0.025)
+        upright.materials = [shelfWood]
+        let uprightNode = SCNNode(geometry: upright)
+        uprightNode.position = SCNVector3(x, 0.55, -2.95)
+        root.addChildNode(uprightNode)
+
+        for shelfY: Float in [-1.55, -0.25, 1.05, 2.35] {
+            let board = SCNBox(width: 1.05, height: 0.11, length: 0.58, chamferRadius: 0.025)
+            board.materials = [shelfWood]
+            let boardNode = SCNNode(geometry: board)
+            boardNode.position = SCNVector3(x - side * 0.43, shelfY, -2.92)
+            root.addChildNode(boardNode)
+        }
+
+        let spineColors: [UIColor] = [
+            UIColor(red: 0.31, green: 0.105, blue: 0.075, alpha: 1),
+            UIColor(red: 0.12, green: 0.20, blue: 0.18, alpha: 1),
+            UIColor(red: 0.48, green: 0.32, blue: 0.16, alpha: 1),
+            UIColor(red: 0.16, green: 0.16, blue: 0.25, alpha: 1)
+        ]
+        for row in 0..<4 {
+            for bookIndex in 0..<4 {
+                let spine = SCNBox(width: 0.13, height: 0.58 + Float((bookIndex + row) % 3) * 0.10, length: 0.12, chamferRadius: 0.012)
+                let material = SCNMaterial()
+                material.diffuse.contents = spineColors[(bookIndex + row) % spineColors.count]
+                material.roughness.contents = 0.76
+                spine.materials = [material]
+                let node = SCNNode(geometry: spine)
+                node.position = SCNVector3(
+                    x - side * 0.43 + Float(bookIndex - 2) * 0.18,
+                    [-1.22, 0.08, 1.38, 2.68][row],
+                    -2.88
+                )
+                root.addChildNode(node)
+            }
+        }
+    }
+
+    // A softly glowing window gives the rear wall a second light source.
+    let windowGlow = SCNMaterial()
+    windowGlow.diffuse.contents = UIColor(red: 0.30, green: 0.23, blue: 0.16, alpha: 1)
+    windowGlow.emission.contents = UIColor(red: 0.44, green: 0.30, blue: 0.16, alpha: 1)
+    let window = SCNPlane(width: 2.25, height: 2.5)
+    window.materials = [windowGlow]
+    let windowNode = SCNNode(geometry: window)
+    windowNode.position = SCNVector3(-2.20, 2.25, -3.53)
+    root.addChildNode(windowNode)
+
+    let mullionMaterial = SCNMaterial()
+    mullionMaterial.diffuse.contents = UIColor(red: 0.10, green: 0.065, blue: 0.045, alpha: 1)
+    for (x, y, width, height): (Float, Float, Float, Float) in [
+        (-2.20, 2.25, 0.055, 2.48),
+        (-2.20, 2.25, 2.20, 0.055)
+    ] {
+        let bar = SCNBox(width: width, height: height, length: 0.08, chamferRadius: 0)
+        bar.materials = [mullionMaterial]
+        let barNode = SCNNode(geometry: bar)
+        barNode.position = SCNVector3(x, y, -3.47)
+        root.addChildNode(barNode)
+    }
+
+    let lampMetal = SCNMaterial()
+    lampMetal.diffuse.contents = UIColor(red: 0.30, green: 0.19, blue: 0.10, alpha: 1)
+    lampMetal.metalness.contents = 0.72
+    lampMetal.roughness.contents = 0.28
+    let lampStem = SCNCylinder(radius: 0.045, height: 0.72)
+    lampStem.materials = [lampMetal]
+    let stemNode = SCNNode(geometry: lampStem)
+    stemNode.position = SCNVector3(-2.55, -1.78, 0.05)
+    root.addChildNode(stemNode)
+
+    let lampShade = SCNCone(topRadius: 0.10, bottomRadius: 0.38, height: 0.42)
+    let shadeMaterial = SCNMaterial()
+    shadeMaterial.diffuse.contents = UIColor(red: 0.48, green: 0.32, blue: 0.17, alpha: 1)
+    shadeMaterial.emission.contents = UIColor(red: 0.22, green: 0.12, blue: 0.045, alpha: 1)
+    shadeMaterial.roughness.contents = 0.48
+    lampShade.materials = [shadeMaterial]
+    let shadeNode = SCNNode(geometry: lampShade)
+    shadeNode.position = SCNVector3(-2.55, -1.30, 0.05)
+    root.addChildNode(shadeNode)
+
+    let lampLight = SCNNode()
+    lampLight.light = SCNLight()
+    lampLight.light?.type = .omni
+    lampLight.light?.color = UIColor(red: 1.0, green: 0.72, blue: 0.42, alpha: 1)
+    lampLight.light?.intensity = 260
+    lampLight.position = SCNVector3(-2.55, -1.18, 0.22)
+    root.addChildNode(lampLight)
+}
+
 private func makeCurvedPageGeometry(width: Float, height: Float, isLeft: Bool) -> SCNGeometry {
 let cols = 20
 let rows = 2
