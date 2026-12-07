@@ -191,6 +191,7 @@ struct FolioStatsTab: View {
             .padding(.horizontal, 18)
             .padding(.top, 12)
         }
+        .background { FolioAtmosphere(strength: 0.14) }
     }
 
     private func progressRow(_ title: String, count: Int, total: Int, tint: Color) -> some View {
