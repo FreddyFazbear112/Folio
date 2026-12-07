@@ -84,7 +84,7 @@ struct ContentView: View {
     private var activeTabView: some View {
         switch tab {
         case .home:
-            FolioHomeTab(
+            FolioHomeExperience(
                 onSelect: { selectedBook = $0 },
                 onPlay: { readerBook = $0 },
                 onSeeLibrary: { tab = .library },
