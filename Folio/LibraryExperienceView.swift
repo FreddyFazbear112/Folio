@@ -473,12 +473,14 @@ struct FolioLibraryExperience: View {
             }
         }
         do {
+            let results: [CatalogueBook]
             if BookLookupService.isValidISBN(term), let match = try await BookLookupService().lookup(isbn: term) {
-                catalogueResults = [match]
+                results = [match]
             } else {
-                catalogueResults = try await BookLookupService().searchCatalogue(query: term)
+                results = try await BookLookupService().searchCatalogue(query: term)
             }
             guard term == query.trimmingCharacters(in: .whitespacesAndNewlines), section == 1 else { return }
+            catalogueResults = results
             hasSearched = true
         } catch {
             guard term == query.trimmingCharacters(in: .whitespacesAndNewlines), section == 1 else { return }
