@@ -564,8 +564,8 @@ private func buildReadingRoom(in root: SCNNode) {
     brassNode.position = SCNVector3(0, -2.245, 2.43)
     root.addChildNode(brassNode)
 
-    for x: Float in [-3.72, 3.72] {
-        for z: Float in [-2.55, 1.62] {
+    for x in [Float(-3.72), Float(3.72)] {
+        for z in [Float(-2.55), Float(1.62)] {
             let leg = SCNBox(width: 0.22, height: 1.48, length: 0.22, chamferRadius: 0.035)
             leg.materials = [wood]
             let legNode = SCNNode(geometry: leg)
@@ -578,7 +578,7 @@ private func buildReadingRoom(in root: SCNNode) {
     let shelfWood = SCNMaterial()
     shelfWood.diffuse.contents = UIColor(red: 0.105, green: 0.066, blue: 0.047, alpha: 1)
     shelfWood.roughness.contents = 0.82
-    for side: Float in [-1, 1] {
+    for side in [Float(-1), Float(1)] {
         let x = side * 3.42
         let upright = SCNBox(width: 0.16, height: 5.3, length: 0.46, chamferRadius: 0.025)
         upright.materials = [shelfWood]
@@ -586,7 +586,7 @@ private func buildReadingRoom(in root: SCNNode) {
         uprightNode.position = SCNVector3(x, 0.55, -2.95)
         root.addChildNode(uprightNode)
 
-        for shelfY: Float in [-1.55, -0.25, 1.05, 2.35] {
+        for shelfY in [Float(-1.55), Float(-0.25), Float(1.05), Float(2.35)] {
             let board = SCNBox(width: 1.05, height: 0.11, length: 0.58, chamferRadius: 0.025)
             board.materials = [shelfWood]
             let boardNode = SCNNode(geometry: board)
@@ -602,7 +602,7 @@ private func buildReadingRoom(in root: SCNNode) {
         ]
         for row in 0..<4 {
             for bookIndex in 0..<4 {
-                let spine = SCNBox(width: 0.13, height: 0.58 + Float((bookIndex + row) % 3) * 0.10, length: 0.12, chamferRadius: 0.012)
+                let spine = SCNBox(width: 0.13, height: CGFloat(0.58 + Float((bookIndex + row) % 3) * 0.10), length: 0.12, chamferRadius: 0.012)
                 let material = SCNMaterial()
                 material.diffuse.contents = spineColors[(bookIndex + row) % spineColors.count]
                 material.roughness.contents = 0.76
@@ -630,10 +630,11 @@ private func buildReadingRoom(in root: SCNNode) {
 
     let mullionMaterial = SCNMaterial()
     mullionMaterial.diffuse.contents = UIColor(red: 0.10, green: 0.065, blue: 0.045, alpha: 1)
-    for (x, y, width, height): (Float, Float, Float, Float) in [
+    let windowBars: [(Float, Float, Float, Float)] = [
         (-2.20, 2.25, 0.055, 2.48),
         (-2.20, 2.25, 2.20, 0.055)
-    ] {
+    ]
+    for (x, y, width, height) in windowBars {
         let bar = SCNBox(width: width, height: height, length: 0.08, chamferRadius: 0)
         bar.materials = [mullionMaterial]
         let barNode = SCNNode(geometry: bar)
