@@ -12,7 +12,7 @@ struct WelcomeView: View {
     private let chapters: [(eyebrow: String, title: String, subtitle: String, symbol: String, detail: String)] = [
         ("YOUR PERSONAL LIBRARY", "A place for every story.", "Build a collection that feels like your own private bookshelf.", "books.vertical.fill", "Keep your To Read, Reading and Read shelves together. Search your collection or discover books from the wider catalogue."),
         ("MAKE EACH BOOK YOURS", "A little room for detail.", "Find editions, scan an ISBN and shape the way your books look on the shelf.", "barcode.viewfinder", "Use the camera to identify a book, explore cover and edition details, and keep track of the copies you own."),
-        ("STEP INSIDE THE STORY", "Reading, made tangible.", "Open a digital edition inside Folio's physical 3D book experience.", "book.pages", "Import a PDF or EPUB, return to your saved page, and make time for the stories you love.")
+        ("STEP INSIDE THE STORY", "Reading, made tangible.", "Open a digital edition inside Folio's physical 3D book experience.", "book.pages", "Import a PDF or EPUB, return to your saved page, and use your reading timer to make time for the stories you love.")
     ]
 
     var body: some View {
