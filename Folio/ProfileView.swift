@@ -16,7 +16,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                FolioPalette.bg.ignoresSafeArea()
+                FolioAtmosphere(strength: 0.13)
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 25) {
                         HStack {
