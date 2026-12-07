@@ -51,7 +51,7 @@ struct ProfileView: View {
                         .padding(.top, 4)
 
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("A LITTLE ABOUT YOU").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold)
+                            Text("A LITTLE ABOUT YOU").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold).foregroundStyle(FolioPalette.gold)
                             TextField("Your name", text: $name).textFieldStyle(.roundedBorder)
                             TextField("A line or two about your reading life", text: $bio, axis: .vertical)
                                 .lineLimit(2...4).textFieldStyle(.roundedBorder)
@@ -59,7 +59,7 @@ struct ProfileView: View {
                          .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("YOUR ACCOUNT").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold)
+                            Text("YOUR ACCOUNT").font(.system(size: 10, weight: .semibold)).tracking(1.6).foregroundStyle(FolioPalette.gold).foregroundStyle(FolioPalette.gold)
                             if let user = auth.user {
                                 Label(user.isEmailVerified ? "Account connected" : "Google account connected", systemImage: "checkmark.seal")
                                     .font(.system(size: 13, design: .serif))
@@ -88,8 +88,8 @@ struct ProfileView: View {
                                     Text("Save profile")
                                 }
                                 .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(Color(red: 0.18, green: 0.20, blue: 0.17))
-                                .foregroundStyle(Color(red: 0.96, green: 0.94, blue: 0.89))
+                                 .background(FolioPalette.gold)
+                                .foregroundStyle(Color(red: 0.12, green: 0.075, blue: 0.04))
                                 .clipShape(Capsule())
                             }
                             .disabled(isSaving)
@@ -99,7 +99,7 @@ struct ProfileView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(19).background(.white.opacity(0.55)).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.055), lineWidth: 1))
+                         .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
                     }
                     .padding(.horizontal, 22)
                     .padding(.top, 16)
