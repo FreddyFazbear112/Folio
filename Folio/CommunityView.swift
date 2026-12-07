@@ -28,20 +28,20 @@ struct CommunityView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.96, green: 0.94, blue: 0.89).ignoresSafeArea()
+                FolioPalette.bg.ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 25) {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("FOLIO · COMMUNITY").font(.system(size: 9, weight: .semibold)).tracking(2)
+                                Text("FOLIO · COMMUNITY").font(.system(size: 9, weight: .semibold)).tracking(2).foregroundStyle(FolioPalette.gold)
                                 Text("The Reading Room").font(.system(size: 30, design: .serif))
                             }
                             Spacer()
                             Image(systemName: "text.book.closed").font(.system(size: 21, weight: .ultraLight))
                         }
-                        .foregroundStyle(Color(red: 0.18, green: 0.20, blue: 0.17))
+                        .foregroundStyle(FolioPalette.cream)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("A PLACE FOR BOOKISH CONVERSATION").font(.system(size: 8, weight: .semibold)).tracking(1.5).foregroundStyle(.secondary)
+                            Text("A PLACE FOR BOOKISH CONVERSATION").font(.system(size: 8, weight: .semibold)).tracking(1.5).foregroundStyle(FolioPalette.gold)
                             Text("Stories are better\nwhen shared.").font(.system(size: 29, design: .serif))
                         }
                         HStack {
@@ -52,8 +52,8 @@ struct CommunityView: View {
                             Spacer()
                             Button { showingComposer = true } label: {
                                 Image(systemName: "square.and.pencil").padding(12)
-                                    .background(Color(red: 0.18, green: 0.20, blue: 0.17))
-                                    .foregroundStyle(.white).clipShape(Circle())
+                                    .background(FolioPalette.gold)
+                                    .foregroundStyle(Color.black).clipShape(Circle())
                             }
                         }
                         if posts.isEmpty {
@@ -68,9 +68,9 @@ struct CommunityView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity).padding(.vertical, 48)
-                            .background(.white.opacity(0.42), in: RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.055), lineWidth: 1))
-                            .foregroundStyle(Color(red: 0.25, green: 0.27, blue: 0.23))
+                             .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+                            .foregroundStyle(FolioPalette.cream)
                         } else {
                             ForEach(posts) { post in postCard(post) }
                         }
@@ -79,7 +79,8 @@ struct CommunityView: View {
                     .padding(22)
                 }
             }
-            .navigationBarHidden(true)
+             .navigationBarHidden(true)
+            .preferredColorScheme(.dark)
             .task { await refreshFeed() }
             .sheet(isPresented: $showingComposer) {
                 NavigationStack {
@@ -125,7 +126,8 @@ struct CommunityView: View {
                             }
                         }
                     }
-                    .navigationTitle("Write a note")
+                     .navigationTitle("Write a note")
+                    .preferredColorScheme(.dark)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close") { showingComposer = false } } }
                 }
             }
@@ -140,7 +142,7 @@ struct CommunityView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(spacing: 10) {
                 Text(post.mark).font(.system(size: 15, design: .serif))
-                    .frame(width: 34, height: 34).background(Color(red: 0.87, green: 0.84, blue: 0.77)).clipShape(Circle())
+                    .frame(width: 34, height: 34) .background(FolioPalette.goldSoft).foregroundStyle(FolioPalette.gold).clipShape(Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(post.name).font(.system(size: 12, weight: .semibold))
                     Text(post.handle).font(.system(size: 10)).foregroundStyle(.secondary)
@@ -151,7 +153,7 @@ struct CommunityView: View {
             Text(post.title).font(.system(size: 20, design: .serif))
             Text(post.book.uppercased()).font(.system(size: 9, weight: .medium)).tracking(1.2).foregroundStyle(.secondary)
             Text(post.body).font(.system(size: 14, design: .serif)).lineSpacing(4)
-            Divider().overlay(Color.black.opacity(0.08))
+            Divider().overlay(FolioPalette.border)
             HStack {
                 Button {
                     guard auth.user != nil else {
@@ -180,7 +182,7 @@ struct CommunityView: View {
             }
             .font(.system(size: 11, weight: .medium))
         }
-        .padding(18).background(Color.white.opacity(0.56)).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.black.opacity(0.055), lineWidth: 1))
+         .padding(18).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
     }
 
     @MainActor
@@ -243,7 +245,8 @@ private struct CommentSheet: View {
                 }
             }
             .navigationTitle("Conversation")
-            .navigationBarTitleDisplayMode(.inline)
+             .navigationBarTitleDisplayMode(.inline)
+            .preferredColorScheme(.dark)
             .task { await loadComments() }
         }
     }
