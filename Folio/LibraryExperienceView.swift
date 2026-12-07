@@ -98,6 +98,12 @@ struct FolioLibraryExperience: View {
 
     private func modeButton(_ title: String, index: Int, icon: String) -> some View {
         Button {
+            if section != index {
+                query = ""
+                catalogueResults = []
+                hasSearched = false
+                searchError = nil
+            }
             withAnimation(.easeInOut(duration: 0.22)) { section = index }
             searchFocused = false
         } label: {
@@ -461,7 +467,11 @@ struct FolioLibraryExperience: View {
         guard term == query.trimmingCharacters(in: .whitespacesAndNewlines), section == 1 else { return }
         isSearching = true
         searchError = nil
-        defer { isSearching = false }
+        defer {
+            if term == query.trimmingCharacters(in: .whitespacesAndNewlines) {
+                isSearching = false
+            }
+        }
         do {
             if BookLookupService.isValidISBN(term), let match = try await BookLookupService().lookup(isbn: term) {
                 catalogueResults = [match]
