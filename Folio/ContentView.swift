@@ -86,7 +86,10 @@ struct ContentView: View {
         case .home:
             FolioHomeExperience(
                 onSelect: { selectedBook = $0 },
-                onPlay: { readerBook = $0 },
+                onPlay: { book in
+                    if library.digitalFileURL(for: book) != nil { readerBook = book }
+                    else { selectedBook = book }
+                },
                 onSeeLibrary: { tab = .library },
                 onProfile: { tab = .more }
             )
