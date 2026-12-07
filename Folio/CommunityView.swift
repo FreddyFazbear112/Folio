@@ -28,7 +28,7 @@ struct CommunityView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                FolioPalette.bg.ignoresSafeArea()
+                FolioAtmosphere(strength: 0.16)
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 25) {
                         HStack {
