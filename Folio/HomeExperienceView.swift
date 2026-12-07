@@ -145,7 +145,7 @@ struct FolioHomeExperience: View {
                 Text(title).font(.system(size: 11, design: .serif)).foregroundStyle(cream).multilineTextAlignment(.center).lineLimit(2)
                 Text("(\(count))").font(.system(size: 10)).foregroundStyle(cream.opacity(0.65))
             }
-            .frame(maxWidth: .infinity).frame(height: 99)
+            .frame(maxWidth: .infinity).frame(height: 104)
             .background(panel.opacity(0.92), in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.08), lineWidth: 0.8))
         }.buttonStyle(.plain)
