@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ASSETS="$ROOT/Assets.xcassets"
+ASSETS="$ROOT/Folio/Assets.xcassets"
 
 mkdir -p "$ASSETS/LibraryRoom.imageset" "$ASSETS/FolioEmblem.imageset" "$ASSETS/AppIcon.appiconset"
 
