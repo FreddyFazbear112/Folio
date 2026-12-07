@@ -23,11 +23,14 @@ struct FolioLibraryTab: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Library")
-                    .font(.system(size: 34, design: .serif))
-                    .foregroundStyle(FolioPalette.cream)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("YOUR COLLECTION").font(.system(size: 9, weight: .bold)).tracking(2.2).foregroundStyle(FolioPalette.gold)
+                    Text("Library")
+                        .font(.system(size: 34, design: .serif))
+                        .foregroundStyle(FolioPalette.cream)
+                }
                 Spacer()
                 Button {
                     showImportSheet = true
@@ -47,9 +50,10 @@ struct FolioLibraryTab: View {
                 TextField("Search your library...", text: $query)
                     .foregroundStyle(FolioPalette.cream)
             }
-            .padding(11)
-            .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(FolioPalette.border, lineWidth: 1))
+            .padding(.horizontal, 13)
+            .padding(.vertical, 12)
+            .background(FolioPalette.card.opacity(0.9), in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.07), lineWidth: 1))
 
             HStack(spacing: 8) {
                 ForEach(BookFileFormat.allCases) { item in
@@ -68,7 +72,19 @@ struct FolioLibraryTab: View {
                 Spacer()
             }
 
+            HStack {
+                Text("\(filtered.count) BOOKS").font(.system(size: 9, weight: .bold)).tracking(1.5).foregroundStyle(FolioPalette.muted)
+                Spacer()
+                Text(query.isEmpty ? "Recently added" : "Search results").font(.system(size: 10, design: .serif).italic()).foregroundStyle(FolioPalette.muted)
+            }
             ScrollView(showsIndicators: false) {
+                if filtered.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: query.isEmpty ? "books.vertical" : "magnifyingglass").font(.system(size: 30, weight: .ultraLight)).foregroundStyle(FolioPalette.gold)
+                        Text(query.isEmpty ? "Your next chapter starts here." : "No books found").font(.system(size: 20, design: .serif)).foregroundStyle(FolioPalette.cream)
+                        Text(query.isEmpty ? "Bring a favourite book into your collection." : "Try another title or author.").font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 58)
+                }
                 LazyVStack(spacing: 12) {
                     ForEach(filtered) { book in
                         Button { onSelect(book) } label: {
