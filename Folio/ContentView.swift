@@ -200,7 +200,7 @@ struct FolioHomeTab: View {
         let hour = Calendar.current.component(.hour, from: .now)
         let greeting = hour < 12 ? "Good morning" : (hour < 18 ? "Good afternoon" : "Good evening")
         let reader = UserDefaults.standard.string(forKey: "folio.readerName")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return reader.isEmpty ? "\(greeting),\\nReader 👋" : "\(greeting),\\n\(reader) 👋"
+        return reader.isEmpty ? "\(greeting),\nReader 👋" : "\(greeting),\n\(reader) 👋"
     }
 
     private func continueCard(_ book: Book) -> some View {
@@ -240,7 +240,7 @@ struct FolioHomeTab: View {
             VStack(spacing: 10) {
                 Image(systemName: icon).font(.system(size: 21, weight: .regular)).foregroundStyle(FolioPalette.gold)
                 Text(title).font(.system(size: 11, weight: .medium, design: .serif)).foregroundStyle(FolioPalette.cream).lineLimit(2).multilineTextAlignment(.center)
-                Text("((count))").font(.system(size: 10)).foregroundStyle(FolioPalette.muted)
+                Text("(\(count))").font(.system(size: 10)).foregroundStyle(FolioPalette.muted)
             }
             .frame(maxWidth: .infinity).frame(height: 104)
             .padding(.horizontal, 5)
