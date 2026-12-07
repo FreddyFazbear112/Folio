@@ -17,16 +17,20 @@ struct BookPreview3D: View {
 
     var body: some View {
         ZStack {
-            RadialGradient(
-                colors: [
-                    Color(red: 0.21, green: 0.15, blue: 0.10),
-                    FolioPalette.bg
-                ],
-                center: .center,
-                startRadius: 20,
-                endRadius: 460
-            )
-            .ignoresSafeArea()
+            ZStack {
+                Image("LibraryRoom")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .ignoresSafeArea()
+                LinearGradient(
+                    colors: [Color.black.opacity(0.36), FolioPalette.bg.opacity(0.76), Color.black.opacity(0.78)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            }
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {

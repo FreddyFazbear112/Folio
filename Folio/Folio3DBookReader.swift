@@ -54,16 +54,20 @@ struct Folio3DBookReader: View {
     var body: some View {
         ZStack {
             // Warm dark desk atmosphere matching mockup
-            RadialGradient(
-                colors: [
-                    Color(red: 0.17, green: 0.13, blue: 0.10),
-                    Color(red: 0.06, green: 0.05, blue: 0.04)
-                ],
-                center: .center,
-                startRadius: 20,
-                endRadius: 520
-            )
-            .ignoresSafeArea()
+            ZStack {
+                Image("LibraryRoom")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .ignoresSafeArea()
+                LinearGradient(
+                    colors: [Color.black.opacity(0.38), Color.black.opacity(0.62), Color.black.opacity(0.78)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            }
 
             VStack(spacing: 0) {
                 topBar

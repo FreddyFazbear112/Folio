@@ -26,8 +26,24 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             ZStack {
-                LinearGradient(colors: [Color(red: 0.12, green: 0.085, blue: 0.06), FolioPalette.bg, Color(red: 0.045, green: 0.04, blue: 0.035)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-                RadialGradient(colors: [FolioPalette.gold.opacity(0.075), .clear], center: .topTrailing, startRadius: 8, endRadius: 420).ignoresSafeArea()
+                Image("LibraryRoom")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .ignoresSafeArea()
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0.42),
+                        FolioPalette.bg.opacity(0.78),
+                        Color.black.opacity(0.72)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+                RadialGradient(colors: [FolioPalette.gold.opacity(0.10), .clear], center: .topTrailing, startRadius: 8, endRadius: 420)
+                    .ignoresSafeArea()
             }
             if !hasWelcomed {
                 WelcomeView {

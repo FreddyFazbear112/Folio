@@ -25,6 +25,9 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
 
+      - name: Install original Folio visual assets
+        run: bash Scripts/InstallVisualAssets.sh
+
       - name: Cache Swift packages
         uses: actions/cache@v4
         with:
