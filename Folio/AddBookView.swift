@@ -151,19 +151,61 @@ struct FolioStatsTab: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Stats")
-                    .font(.system(size: 34, design: .serif))
-                    .foregroundStyle(FolioPalette.cream)
-
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("YOUR READING LIFE").font(.system(size: 9, weight: .bold)).tracking(2.2).foregroundStyle(FolioPalette.gold)
+                    Text("Reading insights").font(.system(size: 32, design: .serif)).foregroundStyle(FolioPalette.cream)
+                }
                 HStack(spacing: 12) {
                     metricCard("\(library.books.count)", "Books")
                     metricCard("\(library.books(for: .finished).count)", "Finished")
                     metricCard("\(pagesRead)", "Pages Read")
                 }
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("THE COLLECTION").font(.system(size: 9, weight: .bold)).tracking(1.8).foregroundStyle(FolioPalette.gold)
+                    progressRow("Currently reading", count: library.books(for: .reading).count, total: max(1, library.books.count), tint: FolioPalette.gold)
+                    progressRow("Finished", count: library.books(for: .finished).count, total: max(1, library.books.count), tint: Color(red: 0.55, green: 0.72, blue: 0.58))
+                    progressRow("To read", count: library.books(for: .toRead).count, total: max(1, library.books.count), tint: Color(red: 0.67, green: 0.62, blue: 0.78))
+                }
+                .padding(18).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("RECENTLY OPENED").font(.system(size: 9, weight: .bold)).tracking(1.8).foregroundStyle(FolioPalette.gold)
+                    if library.recentlyReadBooks.isEmpty {
+                        Text("Your reading history will appear here as you explore your books.").font(.system(size: 13, design: .serif)).foregroundStyle(FolioPalette.muted)
+                    } else {
+                        ForEach(library.recentlyReadBooks.prefix(4)) { book in
+                            HStack(spacing: 11) {
+                                FolioCoverCard(book: book, width: 35, height: 50)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(book.title).font(.system(size: 13, weight: .semibold, design: .serif)).foregroundStyle(FolioPalette.cream).lineLimit(1)
+                                    Text(book.author).font(.system(size: 10)).foregroundStyle(FolioPalette.muted).lineLimit(1)
+                                }
+                                Spacer()
+                                Text(book.progressPercent == 100 ? "DONE" : "\(book.progressPercent)%").font(.system(size: 9, weight: .bold)).foregroundStyle(FolioPalette.gold)
+                            }
+                        }
+                    }
+                }
+                .padding(18).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
             }
             .padding(.horizontal, 18)
             .padding(.top, 12)
+        }
+    }
+
+    private func progressRow(_ title: String, count: Int, total: Int, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(title).font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.cream)
+                Spacer()
+                Text("\(count)").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(FolioPalette.muted)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.07))
+                    Capsule().fill(tint).frame(width: proxy.size.width * min(1, CGFloat(count) / CGFloat(total)))
+                }
+            }.frame(height: 5)
         }
     }
 
