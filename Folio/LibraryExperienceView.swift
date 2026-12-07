@@ -122,7 +122,7 @@ struct FolioLibraryExperience: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .light))
                 .foregroundStyle(FolioPalette.gold)
-            TextField(section == 0 ? "Search your own books…" : "Search title, author or subject…", text: $query)
+            TextField(section == 0 ? "Search your own books…" : "Search title, author, subject or ISBN…", text: $query)
                 .font(.system(size: 14, design: .serif))
                 .foregroundStyle(FolioPalette.cream)
                 .tint(FolioPalette.gold)
@@ -424,9 +424,6 @@ struct FolioLibraryExperience: View {
     private func addToShelf(_ item: CatalogueBook) {
         if let id = library.add(title: item.title, author: item.author, status: .toRead, coverURL: item.coverURL, isbn: item.isbn) {
             addedIDs.insert(item.id)
-            if let index = library.books.firstIndex(where: { $0.id == id }), library.books[index].synopsis == nil {
-                library.books[index].synopsis = item.sourceLabel
-            }
             SoundEffects.softTap()
         }
     }
@@ -466,9 +463,15 @@ struct FolioLibraryExperience: View {
         searchError = nil
         defer { isSearching = false }
         do {
-            catalogueResults = try await BookLookupService().searchCatalogue(query: term)
+            if BookLookupService.isValidISBN(term), let match = try await BookLookupService().lookup(isbn: term) {
+                catalogueResults = [match]
+            } else {
+                catalogueResults = try await BookLookupService().searchCatalogue(query: term)
+            }
+            guard term == query.trimmingCharacters(in: .whitespacesAndNewlines), section == 1 else { return }
             hasSearched = true
         } catch {
+            guard term == query.trimmingCharacters(in: .whitespacesAndNewlines), section == 1 else { return }
             searchError = "Check your connection and try again."
             catalogueResults = []
         }
