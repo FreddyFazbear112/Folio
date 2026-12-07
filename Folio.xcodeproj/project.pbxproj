@@ -8,6 +8,10 @@
   D40000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000001; };
   E50000000000000000000001 /* HomeExperienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeExperienceView.swift; sourceTree = "<group>"; };
   E50000000000000000000002 /* HomeExperienceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000000000000000000001; };
+  E50000000000000000000003 /* LibraryExperienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryExperienceView.swift; sourceTree = "<group>"; };
+  E50000000000000000000004 /* LibraryExperienceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000000000000000000003; };
+  E50000000000000000000005 /* FolioAtmosphere.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioAtmosphere.swift; sourceTree = "<group>"; };
+  E50000000000000000000006 /* FolioAtmosphere.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000000000000000000005; };
   D40000000000000000000018 /* Folio3DBookReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folio3DBookReader.swift; sourceTree = "<group>"; };
   D40000000000000000000019 /* Folio3DBookReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000018; };
   A10000000000000000000017 /* EPUBReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBReader.swift; sourceTree = "<group>"; };
