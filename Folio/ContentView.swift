@@ -91,7 +91,7 @@ struct ContentView: View {
                 onProfile: { tab = .more }
             )
         case .library:
-            FolioLibraryTab(onSelect: { selectedBook = $0 }, onImport: { showImport = true })
+            FolioLibraryExperience(onSelect: { selectedBook = $0 }, onImport: { showImport = true })
         case .discover:
             CommunityView()
         case .stats:
