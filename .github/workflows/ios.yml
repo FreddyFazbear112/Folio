@@ -10,7 +10,7 @@ on:
 
 concurrency:
   group: folio-ios-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   sideloadable-ipa:
