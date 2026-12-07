@@ -6,6 +6,7 @@ struct FolioLibraryExperience: View {
     let onImport: () -> Void
 
     @State private var section = 0
+    @State private var showImportSheet = false
     @State private var shelfFilter: ReadingStatus? = nil
     @State private var format: BookFileFormat = .all
     @State private var query = ""
@@ -48,6 +49,7 @@ struct FolioLibraryExperience: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showImportSheet) { FolioImportModal() }
         .onChange(of: query) { _, value in
             if section == 1 {
                 Task { await searchCatalogue(value) }
@@ -68,7 +70,10 @@ struct FolioLibraryExperience: View {
                     .foregroundStyle(FolioPalette.cream)
             }
             Spacer()
-            Button(action: onImport) {
+            Button {
+                showImportSheet = true
+                onImport()
+            } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(FolioPalette.gold)
