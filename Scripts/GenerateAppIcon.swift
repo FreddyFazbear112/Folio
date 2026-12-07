@@ -10,7 +10,6 @@ let repositoryRoot = output
     .deletingLastPathComponent()
     .deletingLastPathComponent()
     .deletingLastPathComponent()
-    .deletingLastPathComponent()
 let source = repositoryRoot.appendingPathComponent("Scripts/Assets/AppIcon.jpg")
 guard let artwork = NSImage(contentsOf: source) else {
     fatalError("Could not load original Folio app icon at \(source.path)")
