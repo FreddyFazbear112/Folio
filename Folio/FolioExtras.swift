@@ -188,6 +188,7 @@ enum SteamAPI {
 
 struct FolioGamesView: View {
         @State private var steamID = UserDefaults.standard.string(forKey: "folio.steam.id") ?? ""
+    @State private var steamToken = UserDefaults.standard.string(forKey: "folio.steam.token") ?? ""
     @State private var games: [SteamOwnedGame] = []
     @State private var selectedGame: SteamOwnedGame?
     @State private var showingConnection = false
@@ -270,29 +271,33 @@ struct FolioGamesView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingConnection) {
                 SteamConnectionSheet(
-                    initialSteamID: steamID,
-                    onConnect: { newID in
+                    isConnected: !steamToken.isEmpty,
+                    onConnect: { newID, newToken in
                         steamID = newID
+                        steamToken = newToken
                         UserDefaults.standard.set(newID, forKey: "folio.steam.id")
+                        UserDefaults.standard.set(newToken, forKey: "folio.steam.token")
                         errorMessage = nil
                         Task { await refreshLibrary() }
                     },
                     onDisconnect: {
                         steamID = ""
+                        steamToken = ""
                         games = []
                         UserDefaults.standard.removeObject(forKey: "folio.steam.id")
+                        UserDefaults.standard.removeObject(forKey: "folio.steam.token")
                     }
                 )
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedGame) { game in
-                SteamGameDetailView(game: game, steamID: steamID)
+                SteamGameDetailView(game: game, steamToken: steamToken)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
             .task {
-                if !steamID.isEmpty && games.isEmpty {
+                if !steamToken.isEmpty && games.isEmpty {
                     await refreshLibrary()
                 }
             }
@@ -342,7 +347,7 @@ struct FolioGamesView: View {
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
             }
-            Text("Your API key is stored in this device's Keychain.")
+            Text("You'll sign in on Steam's official website. Folio never sees your Steam password.")
                 .font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.42))
         }
         .padding(20)
@@ -384,11 +389,11 @@ struct FolioGamesView: View {
 
     @MainActor
     private func refreshLibrary() async {
-        guard !steamID.isEmpty else { return }
+        guard !steamToken.isEmpty else { return }
         loading = true
         defer { loading = false }
         do {
-            games = try await SteamAPI.ownedGames(steamID: steamID)
+            games = try await SteamAPI.ownedGames(steamToken: steamToken)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
