@@ -790,10 +790,20 @@ private struct SteamAchievementsPage: View {
                         LazyVStack(spacing: 10) {
                             ForEach(Array(visibleAchievements.enumerated()), id: \.element.id) { index, item in
                                 HStack(spacing: 12) {
-                                    ZStack {
+                                    ZStack(alignment: .bottomTrailing) {
                                         RoundedRectangle(cornerRadius: 12).fill(item.achieved == 1 ? FolioPalette.gold.opacity(0.16) : FolioPalette.cardElevated).frame(width: 48, height: 48)
-                                        Image(systemName: item.achieved == 1 ? "trophy.fill" : "lock.fill").font(.system(size: 17, weight: .bold))
-                                            .foregroundStyle(item.achieved == 1 ? FolioPalette.gold : FolioPalette.muted)
+                                        if let raw = (item.achieved == 1 ? item.icon : (item.iconGray ?? item.icon)), let url = URL(string: raw) {
+                                            AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: {
+                                                Image(systemName: "trophy.fill").foregroundStyle(FolioPalette.muted)
+                                            }.frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 8))
+                                        } else {
+                                            Image(systemName: item.achieved == 1 ? "trophy.fill" : "lock.fill").font(.system(size: 17, weight: .bold))
+                                                .foregroundStyle(item.achieved == 1 ? FolioPalette.gold : FolioPalette.muted)
+                                        }
+                                        if item.achieved != 1 {
+                                            Image(systemName: "lock.fill").font(.system(size: 8, weight: .black))
+                                                .foregroundStyle(.white).padding(4).background(FolioPalette.bg, in: Circle()).offset(x: 3, y: 3)
+                                        }
                                     }
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(item.name ?? item.apiname).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.cream)
