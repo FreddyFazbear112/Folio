@@ -95,6 +95,22 @@ jobs:
             FOLIO_API_BASE_URL="${{ vars.FOLIO_API_BASE_URL }}" \
             build
 
+      - name: Configure Google Sign-In URL scheme
+        run: |
+          set -euo pipefail
+          APP_PATH="build-device/Build/Products/Release-iphoneos/Folio.app"
+          CONFIG="$APP_PATH/GoogleService-Info.plist"
+          INFO="$APP_PATH/Info.plist"
+          if [ -f "$CONFIG" ] && [ -f "$INFO" ]; then
+            REVERSED_CLIENT_ID=$(/usr/libexec/PlistBuddy -c 'Print :REVERSED_CLIENT_ID' "$CONFIG" 2>/dev/null || true)
+            if [ -n "$REVERSED_CLIENT_ID" ]; then
+              /usr/libexec/PlistBuddy -c 'Add :CFBundleURLTypes array' "$INFO" 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c 'Add :CFBundleURLTypes:0 dict' "$INFO" 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c 'Add :CFBundleURLTypes:0:CFBundleURLSchemes array' "$INFO" 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED_CLIENT_ID" "$INFO" 2>/dev/null || true
+            fi
+          fi
+
       - name: Package device app as IPA
         run: |
           APP_PATH="build-device/Build/Products/Release-iphoneos/Folio.app"
