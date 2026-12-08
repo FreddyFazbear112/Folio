@@ -1,0 +1,755 @@
+import SwiftUI
+import Security
+
+// MARK: - Steam models and API
+
+struct SteamOwnedGame: Decodable, Identifiable, Hashable {
+    let appID: Int
+    let name: String
+    let playtimeForever: Int
+    let imgIconURL: String?
+
+    var id: Int { appID }
+    var playtimeHours: Double { Double(playtimeForever) / 60.0 }
+
+    enum CodingKeys: String, CodingKey {
+        case appID = "appid"
+        case name
+        case playtimeForever = "playtime_forever"
+        case imgIconURL = "img_icon_url"
+    }
+}
+
+private struct SteamOwnedGamesEnvelope: Decodable {
+    let response: Response
+    struct Response: Decodable {
+        let gameCount: Int?
+        let games: [SteamOwnedGame]?
+        enum CodingKeys: String, CodingKey {
+            case gameCount = "game_count"
+            case games
+        }
+    }
+}
+
+struct SteamAchievement: Decodable, Identifiable {
+    let apiName: String
+    let achieved: Int
+    let unlockTime: Int?
+    let name: String?
+    let description: String?
+    let icon: String?
+    let iconGray: String?
+
+    var id: String { apiName }
+    var isUnlocked: Bool { achieved == 1 }
+
+    enum CodingKeys: String, CodingKey {
+        case apiName = "apiname"
+        case achieved
+        case unlockTime = "unlocktime"
+        case name, description, icon
+        case iconGray = "icongray"
+    }
+}
+
+private struct SteamAchievementsEnvelope: Decodable {
+    let playerstats: PlayerStats
+    struct PlayerStats: Decodable {
+        let success: Bool
+        let gameName: String?
+        let achievements: [SteamAchievement]?
+    }
+}
+
+enum SteamAPIError: LocalizedError {
+    case invalidURL
+    case invalidResponse
+    case privateProfile
+    case noAchievements
+    case http(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL: return "Steam returned an invalid request URL."
+        case .invalidResponse: return "Steam returned data Folio couldn't understand."
+        case .privateProfile: return "Your Steam game details are private. Set Game details to Public in Steam privacy settings, then try again."
+        case .noAchievements: return "Steam doesn't expose achievement data for this game."
+        case .http(let code): return "Steam's service returned error \(code). Try again in a moment."
+        }
+    }
+}
+
+enum SteamAPI {
+    static func ownedGames(apiKey: String, steamID: String) async throws -> [SteamOwnedGame] {
+        let data = try await request(
+            path: "IPlayerService/GetOwnedGames/v1/",
+            items: [
+                URLQueryItem(name: "key", value: apiKey),
+                URLQueryItem(name: "steamid", value: steamID),
+                URLQueryItem(name: "include_appinfo", value: "1"),
+                URLQueryItem(name: "include_played_free_games", value: "1"),
+                URLQueryItem(name: "format", value: "json")
+            ]
+        )
+        let envelope = try JSONDecoder().decode(SteamOwnedGamesEnvelope.self, from: data)
+        guard let games = envelope.response.games else {
+            throw SteamAPIError.privateProfile
+        }
+        return games.sorted {
+            if $0.playtimeForever == $1.playtimeForever { return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            return $0.playtimeForever > $1.playtimeForever
+        }
+    }
+
+    static func achievements(apiKey: String, steamID: String, appID: Int) async throws -> [SteamAchievement] {
+        let data = try await request(
+            path: "ISteamUserStats/GetPlayerAchievements/v1/",
+            items: [
+                URLQueryItem(name: "key", value: apiKey),
+                URLQueryItem(name: "steamid", value: steamID),
+                URLQueryItem(name: "appid", value: String(appID)),
+                URLQueryItem(name: "l", value: "english"),
+                URLQueryItem(name: "format", value: "json")
+            ]
+        )
+        let envelope = try JSONDecoder().decode(SteamAchievementsEnvelope.self, from: data)
+        guard envelope.playerstats.success else { throw SteamAPIError.noAchievements }
+        return (envelope.playerstats.achievements ?? []).sorted {
+            if $0.isUnlocked != $1.isUnlocked { return $0.isUnlocked && !$1.isUnlocked }
+            return ($0.name ?? $0.apiName).localizedCaseInsensitiveCompare($1.name ?? $1.apiName) == .orderedAscending
+        }
+    }
+
+    private static func request(path: String, items: [URLQueryItem]) async throws -> Data {
+        var components = URLComponents(string: "https://api.steampowered.com/\(path)")
+        components?.queryItems = items
+        guard let url = components?.url else { throw SteamAPIError.invalidURL }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw SteamAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else { throw SteamAPIError.http(http.statusCode) }
+        return data
+    }
+}
+
+// MARK: - Secure Steam credentials
+
+enum SteamCredentialStore {
+    private static let service = "com.folio.app.steam"
+    private static let account = "web-api-key"
+
+    static func save(apiKey: String) throws {
+        let data = Data(apiKey.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(item as CFDictionary, nil)
+        guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+    }
+
+    static func load() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func remove() {
+        SecItemDelete([
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ] as CFDictionary)
+    }
+}
+
+// MARK: - Games tab
+
+struct FolioGamesView: View {
+    @State private var apiKey = SteamCredentialStore.load() ?? ""
+    @State private var steamID = UserDefaults.standard.string(forKey: "folio.steam.id") ?? ""
+    @State private var games: [SteamOwnedGame] = []
+    @State private var selectedGame: SteamOwnedGame?
+    @State private var showingConnection = false
+    @State private var loading = false
+    @State private var errorMessage: String?
+    @State private var searchText = ""
+
+    private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
+    private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
+
+    private var filteredGames: [SteamOwnedGame] {
+        guard !searchText.isEmpty else { return games }
+        return games.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
+    private var totalHours: Double { games.reduce(0) { $0 + $1.playtimeHours } }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color(red: 0.055, green: 0.048, blue: 0.043).ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        if apiKey.isEmpty || steamID.isEmpty {
+                            connectPrompt
+                        } else {
+                            statsPanel
+                            if let errorMessage {
+                                Text(errorMessage)
+                                    .font(.system(size: 12, design: .serif))
+                                    .foregroundStyle(Color.orange.opacity(0.9))
+                                    .padding(14)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            if games.isEmpty && !loading {
+                                emptyLibrary
+                            } else {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    HStack {
+                                        Text("YOUR STEAM LIBRARY")
+                                            .font(.system(size: 9, weight: .bold)).tracking(2)
+                                            .foregroundStyle(ink.opacity(0.55))
+                                        Spacer()
+                                        Text("\(games.count) GAMES")
+                                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                            .foregroundStyle(gold)
+                                    }
+                                    HStack(spacing: 9) {
+                                        Image(systemName: "magnifyingglass").foregroundStyle(ink.opacity(0.42))
+                                        TextField("Search your Steam library", text: $searchText)
+                                            .font(.system(size: 12, design: .serif))
+                                            .foregroundStyle(ink)
+                                            .textInputAutocapitalization(.never)
+                                    }
+                                    .padding(12)
+                                    .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+                                    ForEach(filteredGames) { game in
+                                        Button { selectedGame = game } label: {
+                                            SteamGameRow(game: game)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
+                    .padding(.bottom, 32)
+                }
+                if loading {
+                    ProgressView("Syncing Steam library…")
+                        .tint(gold)
+                        .foregroundStyle(ink)
+                        .padding(22)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showingConnection) {
+                SteamConnectionSheet(
+                    initialSteamID: steamID,
+                    onConnect: { newKey, newID in
+                        do {
+                            try SteamCredentialStore.save(apiKey: newKey)
+                            apiKey = newKey
+                            steamID = newID
+                            UserDefaults.standard.set(newID, forKey: "folio.steam.id")
+                            errorMessage = nil
+                            Task { await refreshLibrary() }
+                        } catch {
+                            errorMessage = "Folio couldn't securely save your Steam key: \(error.localizedDescription)"
+                        }
+                    },
+                    onDisconnect: {
+                        SteamCredentialStore.remove()
+                        apiKey = ""
+                        steamID = ""
+                        games = []
+                        UserDefaults.standard.removeObject(forKey: "folio.steam.id")
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(item: $selectedGame) { game in
+                SteamGameDetailView(game: game, apiKey: apiKey, steamID: steamID)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+            .task {
+                if !apiKey.isEmpty && !steamID.isEmpty && games.isEmpty {
+                    await refreshLibrary()
+                }
+            }
+            .refreshable { await refreshLibrary() }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("FOLIO / PLAY")
+                    .font(.system(size: 9, weight: .bold)).tracking(2.5)
+                    .foregroundStyle(gold)
+                Spacer()
+                Button { showingConnection = true } label: {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(ink)
+                        .frame(width: 38, height: 38)
+                        .background(.white.opacity(0.08), in: Circle())
+                }
+            }
+            Text("Your games,\nyour achievements.")
+                .font(.system(size: 32, design: .serif))
+                .tracking(-0.7)
+                .foregroundStyle(ink)
+            Text("A quiet corner for your other kind of collection.")
+                .font(.system(size: 13, design: .serif))
+                .italic()
+                .foregroundStyle(ink.opacity(0.58))
+        }
+    }
+
+    private var connectPrompt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "gamecontroller.fill")
+                .font(.system(size: 28, weight: .light)).foregroundStyle(gold)
+            Text("Bring your Steam library into Folio")
+                .font(.system(size: 22, design: .serif)).foregroundStyle(ink)
+            Text("Connect with your Steam Web API key and SteamID64 to see your games, playtime and achievements.")
+                .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.65))
+            Button { showingConnection = true } label: {
+                Label("Connect Steam", systemImage: "link")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.06))
+                    .frame(maxWidth: .infinity).frame(height: 46)
+                    .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
+            }
+            Text("Your API key is stored in this device's Keychain.")
+                .font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.42))
+        }
+        .padding(20)
+        .background(Color(red: 0.12, green: 0.095, blue: 0.075), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(gold.opacity(0.22), lineWidth: 1))
+    }
+
+    private var statsPanel: some View {
+        HStack(spacing: 0) {
+            stat(value: "\(games.count)", label: "GAMES")
+            Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 34)
+            stat(value: String(format: "%.0f", totalHours), label: "HOURS PLAYED")
+            Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 34)
+            stat(value: "\(games.filter { $0.playtimeForever > 0 }.count)", label: "PLAYED")
+        }
+        .padding(.vertical, 16)
+        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 13))
+    }
+
+    private func stat(value: String, label: String) -> some View {
+        VStack(spacing: 5) {
+            Text(value).font(.system(size: 21, design: .serif)).foregroundStyle(ink)
+            Text(label).font(.system(size: 7, weight: .bold)).tracking(1).foregroundStyle(ink.opacity(0.48))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var emptyLibrary: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "books.vertical").font(.system(size: 26, weight: .ultraLight))
+            Text("No games returned").font(.system(size: 19, design: .serif))
+            Text("Check that your Steam profile and Game details are public.")
+                .font(.system(size: 12, design: .serif)).foregroundStyle(ink.opacity(0.55))
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(ink.opacity(0.75))
+        .frame(maxWidth: .infinity).padding(.vertical, 40)
+    }
+
+    @MainActor
+    private func refreshLibrary() async {
+        guard !apiKey.isEmpty, !steamID.isEmpty else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            games = try await SteamAPI.ownedGames(apiKey: apiKey, steamID: steamID)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct SteamGameRow: View {
+    let game: SteamOwnedGame
+    private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
+    var body: some View {
+        HStack(spacing: 13) {
+            AsyncImage(url: URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(game.appID)/header.jpg")) { phase in
+                if let image = phase.image { image.resizable().scaledToFill() }
+                else { RoundedRectangle(cornerRadius: 7).fill(.white.opacity(0.07)).overlay(Image(systemName: "gamecontroller").foregroundStyle(.white.opacity(0.35))) }
+            }
+            .frame(width: 104, height: 58).clipShape(RoundedRectangle(cornerRadius: 7))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(game.name).font(.system(size: 14, design: .serif)).foregroundStyle(ink).lineLimit(2)
+                Text(String(format: "%.1f HOURS PLAYED", game.playtimeHours))
+                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                    .tracking(0.7).foregroundStyle(ink.opacity(0.48))
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(ink.opacity(0.35))
+        }
+        .padding(10)
+        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+    }
+}
+
+private struct SteamGameDetailView: View {
+    let game: SteamOwnedGame
+    let apiKey: String
+    let steamID: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var achievements: [SteamAchievement] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+    private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
+    private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
+
+    private var unlocked: Int { achievements.filter(\.isUnlocked).count }
+    private var progress: Double { achievements.isEmpty ? 0 : Double(unlocked) / Double(achievements.count) }
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.055, green: 0.048, blue: 0.043).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack {
+                        Button { dismiss() } label: { Image(systemName: "chevron.down").foregroundStyle(gold).font(.system(size: 16, weight: .semibold)) }
+                        Spacer()
+                        Text("STEAM ACHIEVEMENTS").font(.system(size: 8, weight: .bold)).tracking(2).foregroundStyle(gold)
+                    }
+                    AsyncImage(url: URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(game.appID)/header.jpg")) { phase in
+                        if let image = phase.image { image.resizable().scaledToFill() }
+                        else { Color.white.opacity(0.06) }
+                    }
+                    .frame(height: 155).clipped().clipShape(RoundedRectangle(cornerRadius: 12))
+                    Text(game.name).font(.system(size: 28, design: .serif)).foregroundStyle(ink)
+                    HStack(spacing: 6) {
+                        Text("\(unlocked) / \(achievements.count) UNLOCKED")
+                        Spacer()
+                        Text("\(Int(progress * 100))%")
+                    }
+                    .font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1).foregroundStyle(gold)
+                    ProgressView(value: progress).tint(gold)
+                    if loading {
+                        ProgressView("Loading achievements…").tint(gold).foregroundStyle(ink).frame(maxWidth: .infinity).padding(35)
+                    } else if let errorMessage {
+                        Text(errorMessage).font(.system(size: 13, design: .serif)).foregroundStyle(.orange).padding(.vertical, 20)
+                    } else if achievements.isEmpty {
+                        Text("No achievements are published for this game.")
+                            .font(.system(size: 13, design: .serif)).foregroundStyle(ink.opacity(0.6))
+                    } else {
+                        ForEach(achievements) { achievement in
+                            HStack(spacing: 12) {
+                                AsyncImage(url: URL(string: achievement.isUnlocked ? (achievement.icon ?? "") : (achievement.iconGray ?? achievement.icon ?? ""))) { phase in
+                                    if let image = phase.image { image.resizable().scaledToFit() }
+                                    else { Image(systemName: achievement.isUnlocked ? "rosette" : "lock.fill").font(.system(size: 23)).foregroundStyle(achievement.isUnlocked ? gold : ink.opacity(0.25)) }
+                                }
+                                .frame(width: 48, height: 48)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(achievement.name ?? achievement.apiName).font(.system(size: 13, design: .serif)).foregroundStyle(ink)
+                                    if let description = achievement.description, !description.isEmpty {
+                                        Text(description).font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.55)).lineLimit(2)
+                                    }
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: achievement.isUnlocked ? "checkmark.seal.fill" : "lock")
+                                    .foregroundStyle(achievement.isUnlocked ? gold : ink.opacity(0.24))
+                            }
+                            .padding(10)
+                            .background(.white.opacity(achievement.isUnlocked ? 0.065 : 0.025), in: RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                }
+                .padding(20)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .task { await loadAchievements() }
+    }
+
+    @MainActor
+    private func loadAchievements() async {
+        loading = true
+        defer { loading = false }
+        do {
+            achievements = try await SteamAPI.achievements(apiKey: apiKey, steamID: steamID, appID: game.appID)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct SteamConnectionSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var apiKey: String
+    @State private var steamID: String
+    @State private var showKey = false
+    let onConnect: (String, String) -> Void
+    let onDisconnect: () -> Void
+    private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
+    private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
+
+    init(initialSteamID: String, onConnect: @escaping (String, String) -> Void, onDisconnect: @escaping () -> Void) {
+        _apiKey = State(initialValue: SteamCredentialStore.load() ?? "")
+        _steamID = State(initialValue: initialSteamID)
+        self.onConnect = onConnect
+        self.onDisconnect = onDisconnect
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color(red: 0.055, green: 0.048, blue: 0.043).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Connect Steam").font(.system(size: 27, design: .serif)).foregroundStyle(ink)
+                        Text("Folio uses Steam's read-only Web API to retrieve your owned games, playtime and unlocked achievements.")
+                            .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.62))
+                        Text("STEAM WEB API KEY").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(gold)
+                        Group {
+                            if showKey { TextField("Paste your API key", text: $apiKey) }
+                            else { SecureField("Paste your API key", text: $apiKey) }
+                        }
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                        Toggle("Show API key", isOn: $showKey).font(.system(size: 12, design: .serif)).tint(gold).foregroundStyle(ink)
+                        Text("STEAMID64").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(gold)
+                        TextField("7656119…", text: $steamID)
+                            .keyboardType(.numberPad).textInputAutocapitalization(.never)
+                            .padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                        Text("Create a key at steamcommunity.com/dev/apikey. Your Steam profile and Game details must be public for owned games and achievements to be visible.")
+                            .font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.48)).lineSpacing(3)
+                        Button {
+                            onConnect(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), steamID.trimmingCharacters(in: .whitespacesAndNewlines))
+                            dismiss()
+                        } label: {
+                            Text("Save & Sync Steam").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.06))
+                                .frame(maxWidth: .infinity).frame(height: 46)
+                                .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                        }
+                        .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !isValidSteamID)
+                        if !SteamCredentialStore.load().isNil {
+                            Button("Disconnect Steam", role: .destructive) {
+                                onDisconnect()
+                                dismiss()
+                            }
+                            .font(.system(size: 12, design: .serif))
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .padding(22)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.foregroundStyle(gold)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var isValidSteamID: Bool {
+        steamID.count == 17 && steamID.allSatisfy(\.isNumber)
+    }
+}
+
+private extension Optional {
+    var isNil: Bool {
+        if case .none = self { return true }
+        return false
+    }
+}
+
+// MARK: - Sticker book
+
+struct FolioSticker: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let caption: String
+    let tint: Color
+}
+
+@MainActor
+final class StickerBookStore: ObservableObject {
+    static let shared = StickerBookStore()
+    @Published private(set) var awards: [String: String] = [:]
+    private let storageKey = "folio.sticker.awards.v1"
+
+    private init() {
+        awards = UserDefaults.standard.dictionary(forKey: storageKey) as? [String: String] ?? [:]
+    }
+
+    func award(for book: Book) {
+        let bookKey = book.id.uuidString
+        guard awards[bookKey] == nil else { return }
+
+        let collection = Self.collection(for: book)
+        let available = Self.catalog.filter { $0.id.hasPrefix(collection + ".") }
+        guard !available.isEmpty else { return }
+
+        // Each completed book earns a different sticker until the collection is complete.
+        let ownedInCollection = Set(awards.values.filter { $0.hasPrefix(collection + ".") })
+        let next = available.first(where: { !ownedInCollection.contains($0.id) })
+            ?? available[ownedInCollection.count % available.count]
+
+        awards[bookKey] = next.id
+        UserDefaults.standard.set(awards, forKey: storageKey)
+    }
+
+    static func collection(for book: Book) -> String {
+        let titleAndAuthor = "\(book.title) \(book.author)"
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+        let fnafTerms = [
+            "five nights at freddy", "fnaf", "fazbear", "freddy",
+            "fazbear frights", "tales from the pizzaplex",
+            "the silver eyes", "the twisted ones", "the fourth closet",
+            "survival logbook", "freddy files", "security breach",
+            "into the pit", "the week before", "ultimate guide",
+            "character encyclopedia", "scott cawthon", "kira breed-wrisley",
+            "carly anne west", "elley cooper", "andrea waggener", "kelly parra"
+        ]
+        return fnafTerms.contains(where: { titleAndAuthor.contains($0) }) ? "fnaf" : "reader"
+    }
+
+    static let catalog: [FolioSticker] = [
+        FolioSticker(id: "fnaf.freddy", title: "Freddy", symbol: "pawprint.fill", caption: "The bear takes the stage", tint: Color(red: 0.78, green: 0.48, blue: 0.27)),
+        FolioSticker(id: "fnaf.bonnie", title: "Bonnie", symbol: "guitars.fill", caption: "A tune from the shadows", tint: Color(red: 0.47, green: 0.40, blue: 0.75)),
+        FolioSticker(id: "fnaf.chica", title: "Chica", symbol: "bird.fill", caption: "Let's eat", tint: Color(red: 0.86, green: 0.70, blue: 0.31)),
+        FolioSticker(id: "fnaf.foxy", title: "Foxy", symbol: "flame.fill", caption: "Out of the cove", tint: Color(red: 0.77, green: 0.32, blue: 0.23)),
+        FolioSticker(id: "fnaf.golden", title: "Golden Freddy", symbol: "star.fill", caption: "A rare visitor", tint: Color(red: 0.88, green: 0.73, blue: 0.39)),
+        FolioSticker(id: "reader.first", title: "First Chapter", symbol: "book.closed.fill", caption: "A story begins", tint: Color(red: 0.72, green: 0.56, blue: 0.39)),
+        FolioSticker(id: "reader.page", title: "Page Turner", symbol: "bookmark.fill", caption: "One more chapter", tint: Color(red: 0.56, green: 0.65, blue: 0.54)),
+        FolioSticker(id: "reader.finish", title: "The End", symbol: "sparkles", caption: "A story well read", tint: Color(red: 0.72, green: 0.59, blue: 0.76))
+    ]
+}
+
+struct FolioStickerBookView: View {
+    @EnvironmentObject private var library: LibraryStore
+    @StateObject private var collection = StickerBookStore.shared
+    private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
+    private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
+
+    private var unlockedIDs: Set<String> { Set(collection.awards.values) }
+    private var fnafUnlocked: Int { unlockedIDs.filter { $0.hasPrefix("fnaf.") }.count }
+    private var readerUnlocked: Int { unlockedIDs.filter { $0.hasPrefix("reader.") }.count }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color(red: 0.055, green: 0.048, blue: 0.043).ignoresSafeArea()
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("FOLIO / KEEPSAKES").font(.system(size: 9, weight: .bold)).tracking(2.5).foregroundStyle(gold)
+                            Text("Your sticker book").font(.system(size: 32, design: .serif)).foregroundStyle(ink)
+                            Text("Every finished book leaves a little something behind.")
+                                .font(.system(size: 13, design: .serif)).italic().foregroundStyle(ink.opacity(0.56))
+                        }
+                        HStack(spacing: 0) {
+                            summary(value: "\(unlockedIDs.count)", label: "STICKERS")
+                            Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 32)
+                            summary(value: "\(collection.awards.count)", label: "BOOKS FINISHED")
+                        }
+                        .padding(.vertical, 15)
+                        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+                        stickerCollection(title: "Five Nights at Freddy's", subtitle: "Earned by finishing FNAF books", count: fnafUnlocked, prefix: "fnaf")
+                        stickerCollection(title: "Reader's keepsakes", subtitle: "A little reward for every other story", count: readerUnlocked, prefix: "reader")
+                        if collection.awards.isEmpty {
+                            Text("Finish a book to earn your first sticker. FNAF books unlock their own special collection.")
+                                .font(.system(size: 12, design: .serif)).foregroundStyle(ink.opacity(0.5))
+                                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                    .padding(20).padding(.bottom, 30)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func summary(value: String, label: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value).font(.system(size: 22, design: .serif)).foregroundStyle(ink)
+            Text(label).font(.system(size: 7, weight: .bold)).tracking(1).foregroundStyle(ink.opacity(0.48))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func stickerCollection(title: String, subtitle: String, count: Int, prefix: String) -> some View {
+        let items = StickerBookStore.catalog.filter { $0.id.hasPrefix(prefix + ".") }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 20, design: .serif)).foregroundStyle(ink)
+                    Text(subtitle).font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.48))
+                }
+                Spacer()
+                Text("\(count)/\(items.count)").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(gold)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(items) { sticker in
+                    let unlocked = unlockedIDs.contains(sticker.id)
+                    VStack(spacing: 8) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 13)
+                                .fill(unlocked ? sticker.tint.opacity(0.19) : .white.opacity(0.035))
+                            RoundedRectangle(cornerRadius: 13)
+                                .stroke(unlocked ? sticker.tint.opacity(0.58) : .white.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: unlocked ? [] : [3, 3]))
+                            Image(systemName: unlocked ? sticker.symbol : "questionmark")
+                                .font(.system(size: 25, weight: .medium))
+                                .foregroundStyle(unlocked ? sticker.tint : ink.opacity(0.18))
+                                .shadow(color: unlocked ? sticker.tint.opacity(0.3) : .clear, radius: 8)
+                        }
+                        .frame(height: 82)
+                        Text(unlocked ? sticker.title : "Locked")
+                            .font(.system(size: 10, weight: .medium, design: .serif))
+                            .foregroundStyle(unlocked ? ink : ink.opacity(0.28))
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(15)
+        .background(Color(red: 0.105, green: 0.085, blue: 0.068), in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(gold.opacity(0.13), lineWidth: 1))
+    }
+}
