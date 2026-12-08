@@ -615,24 +615,36 @@ final class StickerBookStore: ObservableObject {
     }
 
     func award(for book: Book) {
-        let key = book.id.uuidString
-        guard awards[key] == nil else { return }
+        let bookKey = book.id.uuidString
+        guard awards[bookKey] == nil else { return }
+
         let collection = Self.collection(for: book)
-        let alreadyOwned = Set(awards.values.filter { $0.hasPrefix(collection + ".") })
         let available = Self.catalog.filter { $0.id.hasPrefix(collection + ".") }
         guard !available.isEmpty else { return }
-        let next = available.first(where: { !alreadyOwned.contains($0.id) }) ?? available[awards.count % available.count]
-        awards[key] = next.id
+
+        // Each completed book earns a different sticker until the collection is complete.
+        let ownedInCollection = Set(awards.values.filter { $0.hasPrefix(collection + ".") })
+        let next = available.first(where: { !ownedInCollection.contains($0.id) })
+            ?? available[ownedInCollection.count % available.count]
+
+        awards[bookKey] = next.id
         UserDefaults.standard.set(awards, forKey: storageKey)
-        objectWillChange.send()
     }
 
     static func collection(for book: Book) -> String {
-        let words = "\(book.title) \(book.author)".lowercased()
-        if words.contains("five nights") || words.contains("fnaf") || words.contains("fazbear") || words.contains("freddy") {
-            return "fnaf"
-        }
-        return "reader"
+        let titleAndAuthor = "\(book.title) \(book.author)"
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+        let fnafTerms = [
+            "five nights at freddy", "fnaf", "fazbear", "freddy",
+            "fazbear frights", "tales from the pizzaplex",
+            "the silver eyes", "the twisted ones", "the fourth closet",
+            "survival logbook", "freddy files", "security breach",
+            "into the pit", "the week before", "ultimate guide",
+            "character encyclopedia", "scott cawthon", "kira breed-wrisley",
+            "carly anne west", "elley cooper", "andrea waggener", "kelly parra"
+        ]
+        return fnafTerms.contains(where: { titleAndAuthor.contains($0) }) ? "fnaf" : "reader"
     }
 
     static let catalog: [FolioSticker] = [
