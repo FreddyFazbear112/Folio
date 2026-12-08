@@ -213,6 +213,22 @@ private struct SteamAchievementsResponse: Decodable {
 private struct SteamGlobalAchievement: Decodable {
     let name: String
     let percent: Double
+
+    enum CodingKeys: String, CodingKey { case name, percent }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        name = try values.decode(String.self, forKey: .name)
+        if let number = try? values.decode(Double.self, forKey: .percent) {
+            percent = number
+        } else {
+            let raw = try values.decode(String.self, forKey: .percent)
+            guard let number = Double(raw) else {
+                throw DecodingError.dataCorruptedError(forKey: .percent, in: values, debugDescription: "Invalid Steam percentage")
+            }
+            percent = number
+        }
+    }
 }
 private struct SteamGlobalAchievementEnvelope: Decodable {
     struct Payload: Decodable { let achievements: [SteamGlobalAchievement] }
@@ -381,15 +397,13 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
     }
 
     func fetchGlobalAchievementPercentages(appID: Int) async throws -> [String: Double] {
-        var components = URLComponents(string: "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/")!
-        components.queryItems = [URLQueryItem(name: "gameid", value: String(appID))]
-        guard let url = components.url else { throw SteamAPIError.requestFailed }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 15
+        guard let base = apiBaseURL else { throw SteamAPIError.requestFailed }
+        var request = URLRequest(url: base.appendingPathComponent("v1/steam/global-achievements/\(appID)"))
+        request.timeoutInterval = 18
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw SteamAPIError.requestFailed }
         let decoded = try JSONDecoder().decode(SteamGlobalAchievementEnvelope.self, from: data)
-        return Dictionary(uniqueKeysWithValues: decoded.achievementpercentages.achievements.map { ($0.name, $0.percent) })
+        return Dictionary(decoded.achievementpercentages.achievements.map { ($0.name, $0.percent) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func exchange(ticket: String) async {
