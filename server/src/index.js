@@ -183,7 +183,7 @@ app.put("/v1/me/profile", requireUser, async (req, res) => {
 
 app.get("/v1/steam/games", requireUser, async (req, res) => {
   const steamID = String(req.query.steamID || "");
-  if (!/^\\d{17}$/.test(steamID)) return res.status(400).json({ error: "Enter a valid SteamID64." });
+  if (!/^\d{17}$/.test(steamID)) return res.status(400).json({ error: "Enter a valid SteamID64." });
   const key = process.env.STEAM_WEB_API_KEY;
   if (!key) return res.status(503).json({ error: "Steam sync is not configured on the Folio server yet." });
   try {
@@ -203,7 +203,7 @@ app.get("/v1/steam/games", requireUser, async (req, res) => {
 app.get("/v1/steam/games/:appID/achievements", requireUser, async (req, res) => {
   const steamID = String(req.query.steamID || "");
   const appID = String(req.params.appID || "");
-  if (!/^\\d{17}$/.test(steamID) || !/^\\d{1,10}$/.test(appID)) {
+  if (!/^\d{17}$/.test(steamID) || !/^\d{1,10}$/.test(appID)) {
     return res.status(400).json({ error: "Invalid Steam account or game." });
   }
   const key = process.env.STEAM_WEB_API_KEY;
