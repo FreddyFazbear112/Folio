@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import pg from "pg";
 import admin from "firebase-admin";
+import steamRouter from "./steam.js";
 
 const { Pool } = pg;
 const app = express();
@@ -21,6 +22,7 @@ app.use(helmet());
 const origins = (process.env.CORS_ORIGINS || "*").split(",").map(value => value.trim());
 app.use(cors({ origin: origins.includes("*") ? true : origins }));
 app.use(express.json({ limit: "256kb" }));
+app.use("/v1/steam", steamRouter);
 
 const schema = `
 CREATE TABLE IF NOT EXISTS profiles (
