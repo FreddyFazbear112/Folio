@@ -982,25 +982,19 @@ private struct SteamAchievementsPage: View {
             ZStack {
                 FolioPalette.bg.ignoresSafeArea()
                 RadialGradient(
-                    colors: [FolioPalette.gold.opacity(0.30), FolioPalette.walnut.opacity(0.12), .clear],
-                    center: UnitPoint(x: 0.5, y: 0.27),
-                    startRadius: 12,
-                    endRadius: 390
+                    colors: [FolioPalette.gold.opacity(0.27), FolioPalette.walnut.opacity(0.16), .clear],
+                    center: UnitPoint(x: 0.5, y: 0.28), startRadius: 8, endRadius: 430
                 ).ignoresSafeArea()
-                LinearGradient(
-                    colors: [.clear, FolioPalette.bg.opacity(0.25), FolioPalette.bg.opacity(0.92)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ).ignoresSafeArea()
+                LinearGradient(colors: [.clear, FolioPalette.bg.opacity(0.45), FolioPalette.bg],
+                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    HStack(alignment: .center) {
+                    HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("FOLIO  /  THE ACHIEVEMENT ARCHIVE")
                                 .font(.system(size: 8, weight: .black, design: .rounded))
                                 .tracking(1.5).foregroundStyle(FolioPalette.gold)
-                            Text(game.name)
-                                .font(.system(size: 12, design: .serif))
+                            Text(game.name).font(.system(size: 12, design: .serif))
                                 .foregroundStyle(FolioPalette.muted).lineLimit(1)
                         }
                         Spacer()
@@ -1017,181 +1011,154 @@ private struct SteamAchievementsPage: View {
                                 .foregroundStyle(FolioPalette.cream)
                                 .frame(width: 38, height: 38)
                                 .background(.ultraThinMaterial, in: Circle())
-                                .overlay(Circle().stroke(.white.opacity(0.14), lineWidth: 1))
+                                .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
                         }.buttonStyle(.plain)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 6)
 
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 18) {
-                            // A true centre-stage presentation: the trophy stays on the
-                            // screen's centre line and rises vertically when its details open.
+                        VStack(spacing: 16) {
                             ZStack {
                                 Circle()
-                                    .fill(RadialGradient(
-                                        colors: [FolioPalette.gold.opacity(0.19), FolioPalette.gold.opacity(0.035), .clear],
-                                        center: .center, startRadius: 8, endRadius: 150
-                                    ))
-                                    .frame(width: 300, height: 300)
-                                    .scaleEffect(revealDetails ? 0.78 : 1)
-                                Circle()
-                                    .stroke(FolioPalette.gold.opacity(0.17), lineWidth: 1)
-                                    .frame(width: 258, height: 258)
-                                Circle()
-                                    .trim(from: 0.04, to: 0.91)
-                                    .stroke(
-                                        AngularGradient(colors: [FolioPalette.gold.opacity(0.02), FolioPalette.gold.opacity(0.78), .white.opacity(0.7), FolioPalette.gold.opacity(0.04)], center: .center),
-                                        style: StrokeStyle(lineWidth: 1.4, lineCap: .round)
-                                    )
-                                    .frame(width: 224, height: 224)
-                                    .rotationEffect(.degrees(revealDetails ? 150 : -24))
-                                    .animation(.linear(duration: 9).repeatForever(autoreverses: false), value: revealDetails)
-                                Circle()
-                                    .stroke(FolioPalette.gold.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [2, 8]))
-                                    .frame(width: 194, height: 194)
-                                    .rotationEffect(.degrees(revealDetails ? -90 : 0))
-                                    .animation(.linear(duration: 14).repeatForever(autoreverses: false), value: revealDetails)
-                                Circle()
-                                    .fill(FolioPalette.gold.opacity(0.10))
-                                    .frame(width: 154, height: 154)
-                                    .blur(radius: 18)
+                                    .fill(RadialGradient(colors: [FolioPalette.gold.opacity(0.23), FolioPalette.gold.opacity(0.035), .clear],
+                                                         center: .center, startRadius: 4, endRadius: 155))
+                                    .frame(width: 310, height: 310)
+                                    .scaleEffect(revealDetails ? 0.82 : 1)
+                                Circle().stroke(FolioPalette.gold.opacity(0.16), lineWidth: 1)
+                                    .frame(width: 276, height: 276)
+                                Circle().trim(from: 0.04, to: 0.94)
+                                    .stroke(AngularGradient(colors: [.clear, FolioPalette.gold, .white.opacity(0.9), FolioPalette.gold.opacity(0.12), .clear], center: .center),
+                                            style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                    .frame(width: 244, height: 244)
+                                    .rotationEffect(.degrees(revealDetails ? 235 : -35))
+                                    .animation(.linear(duration: 7).repeatForever(autoreverses: false), value: revealDetails)
+                                Circle().trim(from: 0.12, to: 0.78)
+                                    .stroke(FolioPalette.gold.opacity(0.38), style: StrokeStyle(lineWidth: 1, dash: [2, 7]))
+                                    .frame(width: 212, height: 212)
+                                    .rotationEffect(.degrees(revealDetails ? -170 : 20))
+                                    .animation(.linear(duration: 11).repeatForever(autoreverses: false), value: revealDetails)
 
-                                Button { revealAchievement(item) } label: {
-                                    achievementIcon(item, size: 148)
-                                        .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
-                                        .shadow(color: FolioPalette.gold.opacity(item.achieved == 1 ? 0.68 : 0.20), radius: 28, x: 0, y: 12)
-                                        .overlay(alignment: .bottomTrailing) {
-                                            Image(systemName: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill")
-                                                .font(.system(size: 13, weight: .black))
-                                                .foregroundStyle(.white)
-                                                .padding(8)
-                                                .background(FolioPalette.cardElevated, in: Circle())
-                                                .overlay(Circle().stroke(FolioPalette.gold.opacity(0.6), lineWidth: 1))
-                                                .offset(x: 8, y: 8)
-                                        }
-                                        .scaleEffect(revealDetails ? 0.86 : 1)
-                                        .offset(y: revealDetails ? -geometry.size.height * 0.07 : 0)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Reveal \(item.name ?? item.apiname)")
-                                .zIndex(2)
+                                // Layered brass medallion gives the real Steam artwork a physical trophy mount.
+                                Circle().fill(LinearGradient(colors: [Color(red: 0.64, green: 0.43, blue: 0.19), Color(red: 0.18, green: 0.12, blue: 0.07), Color(red: 0.79, green: 0.62, blue: 0.34)],
+                                                              startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 174, height: 174)
+                                    .shadow(color: FolioPalette.gold.opacity(0.42), radius: 25, y: 10)
+                                Circle().stroke(LinearGradient(colors: [.white.opacity(0.8), FolioPalette.gold, .black.opacity(0.6)],
+                                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+                                    .frame(width: 162, height: 162)
+                                Circle().fill(FolioPalette.card).frame(width: 146, height: 146)
+                                achievementIcon(item, size: 126)
+                                    .padding(5)
+                                    .background(FolioPalette.cardElevated, in: RoundedRectangle(cornerRadius: 20))
+                                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(FolioPalette.gold.opacity(0.7), lineWidth: 1))
+                                    .shadow(color: FolioPalette.gold.opacity(item.achieved == 1 ? 0.48 : 0.16), radius: 22, y: 8)
+                                    .overlay(alignment: .bottomTrailing) {
+                                        Image(systemName: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill")
+                                            .font(.system(size: 13, weight: .black)).foregroundStyle(.white)
+                                            .padding(8).background(FolioPalette.cardElevated, in: Circle())
+                                            .overlay(Circle().stroke(FolioPalette.gold, lineWidth: 1))
+                                            .offset(x: 7, y: 7)
+                                    }
+                                    .scaleEffect(revealDetails ? 0.82 : 1)
+                                    .offset(y: revealDetails ? -geometry.size.height * 0.075 : 0)
+                                    .rotation3DEffect(.degrees(revealDetails ? 0 : -9), axis: (x: 1, y: 0, z: 0))
+                                    .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
+                                    .shadow(color: FolioPalette.gold.opacity(revealDetails ? 0.22 : 0.52), radius: revealDetails ? 14 : 32, y: 13)
+                                    .zIndex(3)
 
-                                ForEach(0..<8, id: \.self) { index in
-                                    Circle()
-                                        .fill(FolioPalette.gold.opacity(revealDetails ? 0.0 : 0.55))
-                                        .frame(width: index.isMultiple(of: 2) ? 4 : 2, height: index.isMultiple(of: 2) ? 4 : 2)
-                                        .offset(x: CGFloat(cos(Double(index) * .pi / 4)) * 139,
-                                                y: CGFloat(sin(Double(index) * .pi / 4)) * 139)
-                                        .blur(radius: 0.4)
-                                        .opacity(revealDetails ? 0 : 1)
+                                ForEach(0..<12, id: \.self) { index in
+                                    Circle().fill(FolioPalette.gold.opacity(revealDetails ? 0 : 0.8))
+                                        .frame(width: index.isMultiple(of: 3) ? 5 : 2.5, height: index.isMultiple(of: 3) ? 5 : 2.5)
+                                        .offset(x: CGFloat(cos(Double(index) * .pi / 6)) * 139,
+                                                y: CGFloat(sin(Double(index) * .pi / 6)) * 139)
+                                        .blur(radius: 0.5)
                                 }
 
-                                Circle()
-                                    .stroke(.white.opacity(0.75), lineWidth: 2)
-                                    .frame(width: 176, height: 176)
-                                    .scaleEffect(impactFlash ? 1.75 : 0.48)
-                                    .opacity(impactFlash ? 0.92 : 0)
-                                    .animation(.easeOut(duration: 0.42), value: impactFlash)
+                                // The bright ring is the impact point of the trophy's reveal.
+                                Circle().stroke(.white.opacity(0.9), lineWidth: 2)
+                                    .frame(width: 178, height: 178)
+                                    .scaleEffect(impactFlash ? 1.95 : 0.55)
+                                    .opacity(impactFlash ? 1 : 0)
+                                    .animation(.easeOut(duration: 0.48), value: impactFlash)
                                     .allowsHitTesting(false)
                             }
                             .frame(maxWidth: .infinity)
-                            .frame(height: revealDetails ? 270 : min(geometry.size.height * 0.39, 310))
+                            .frame(height: revealDetails ? 252 : min(geometry.size.height * 0.42, 330))
                             .clipped()
-                            .animation(.spring(response: 0.82, dampingFraction: 0.68), value: revealDetails)
-                            .padding(.top, revealDetails ? 0 : 8)
+                            .animation(.spring(response: 0.88, dampingFraction: 0.62, blendDuration: 0.18), value: revealDetails)
+                            .padding(.top, 4)
 
                             Button { revealAchievement(item) } label: {
-                                VStack(spacing: 8) {
+                                VStack(spacing: 9) {
                                     Text(item.name ?? item.apiname)
-                                        .font(.system(size: revealDetails ? 29 : 23, weight: .regular, design: .serif))
-                                        .foregroundStyle(FolioPalette.cream)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(3)
-                                        .minimumScaleFactor(0.76)
-                                        .frame(maxWidth: .infinity)
+                                        .font(.system(size: revealDetails ? 27 : 23, weight: .regular, design: .serif))
+                                        .foregroundStyle(FolioPalette.cream).multilineTextAlignment(.center)
+                                        .lineLimit(3).minimumScaleFactor(0.76)
                                     HStack(spacing: 7) {
                                         Image(systemName: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill")
                                         Text(item.achieved == 1 ? "UNLOCKED ON YOUR STEAM ACCOUNT" : "STILL LOCKED · READY WHEN YOU ARE")
                                     }
                                     .font(.system(size: 8, weight: .black, design: .rounded))
-                                    .tracking(1.0)
-                                    .foregroundStyle(FolioPalette.gold)
+                                    .tracking(1).foregroundStyle(FolioPalette.gold)
                                     if !revealDetails {
-                                        Text("TAP THE TROPHY OR ITS NAME")
+                                        Text("TAP THE MEDALLION OR ITS NAME")
                                             .font(.system(size: 8, weight: .black, design: .rounded))
-                                            .tracking(1.5)
-                                            .foregroundStyle(FolioPalette.muted)
-                                            .padding(.top, 3)
-                                            .transition(.opacity)
+                                            .tracking(1.5).foregroundStyle(FolioPalette.muted).padding(.top, 3)
                                     }
                                 }
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 16)
+                                .padding(.horizontal, 18).padding(.vertical, 17)
                                 .frame(maxWidth: .infinity)
                                 .background {
-                                    RoundedRectangle(cornerRadius: 19)
-                                        .fill(LinearGradient(colors: [FolioPalette.cardElevated.opacity(0.96), FolioPalette.card.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    RoundedRectangle(cornerRadius: 19)
-                                        .stroke(FolioPalette.gold.opacity(revealDetails ? 0.38 : 0.18), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(LinearGradient(colors: [FolioPalette.cardElevated, FolioPalette.card], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(LinearGradient(colors: [FolioPalette.gold.opacity(revealDetails ? 0.62 : 0.25), .white.opacity(0.06), FolioPalette.gold.opacity(0.12)],
+                                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
                                 }
-                                .shadow(color: FolioPalette.gold.opacity(revealDetails ? 0.12 : 0.035), radius: 20, y: 8)
+                                .shadow(color: FolioPalette.gold.opacity(0.10), radius: 22, y: 9)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(revealDetails)
-                            .animation(.spring(response: 0.62, dampingFraction: 0.68), value: revealDetails)
+                            .buttonStyle(.plain).disabled(revealDetails)
 
                             if showDescription {
-                                VStack(alignment: .leading, spacing: 15) {
+                                VStack(alignment: .leading, spacing: 14) {
                                     HStack(spacing: 9) {
-                                        Image(systemName: "text.alignleft")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(FolioPalette.gold)
+                                        Image(systemName: "text.alignleft").foregroundStyle(FolioPalette.gold)
                                         Text("THE STORY BEHIND THE TROPHY")
                                             .font(.system(size: 8, weight: .black, design: .rounded))
                                             .tracking(1.4).foregroundStyle(FolioPalette.gold)
                                         Spacer()
-                                        Text("STEAM DATA")
-                                            .font(.system(size: 7, weight: .black, design: .rounded))
+                                        Text("STEAM DATA").font(.system(size: 7, weight: .black, design: .rounded))
                                             .tracking(0.8).foregroundStyle(FolioPalette.muted)
                                     }
                                     HStack(alignment: .top, spacing: 13) {
-                                        achievementIcon(item, size: 58)
-                                            .shadow(color: FolioPalette.gold.opacity(0.24), radius: 9)
-                                        Text(item.description?.isEmpty == false ? item.description! : "Steam has not supplied a description for this achievement.")
-                                            .font(.system(size: 14, design: .serif))
-                                            .lineSpacing(5).foregroundStyle(FolioPalette.cream.opacity(0.92))
+                                        achievementIcon(item, size: 56)
+                                            .shadow(color: FolioPalette.gold.opacity(0.22), radius: 10)
+                                        Text(item.description?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                                             ? item.description! : "Steam has not supplied a description for this achievement.")
+                                            .font(.system(size: 14, design: .serif)).lineSpacing(5)
+                                            .foregroundStyle(FolioPalette.cream.opacity(0.94))
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                     }
-                                    Divider().overlay(FolioPalette.gold.opacity(0.18))
+                                    Rectangle().fill(LinearGradient(colors: [.clear, FolioPalette.gold.opacity(0.55), .clear],
+                                                                    startPoint: .leading, endPoint: .trailing)).frame(height: 1)
                                     HStack(spacing: 8) {
-                                        Image(systemName: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill")
-                                            .foregroundStyle(FolioPalette.gold)
+                                        Image(systemName: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill").foregroundStyle(FolioPalette.gold)
                                         Text(item.achieved == 1 ? "This achievement is recorded as unlocked on Steam." : "This achievement is not yet recorded as unlocked on Steam.")
-                                            .font(.system(size: 10, design: .serif))
-                                            .foregroundStyle(FolioPalette.muted)
+                                            .font(.system(size: 10, design: .serif)).foregroundStyle(FolioPalette.muted)
                                     }
                                 }
-                                .padding(17)
-                                .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 19))
-                                .overlay(RoundedRectangle(cornerRadius: 19).stroke(FolioPalette.gold.opacity(0.28), lineWidth: 1))
+                                .padding(17).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 20))
+                                .overlay(RoundedRectangle(cornerRadius: 20).stroke(FolioPalette.gold.opacity(0.32), lineWidth: 1))
+                                .shadow(color: FolioPalette.gold.opacity(0.07), radius: 20, y: 8)
                                 .transition(.asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
-                                .animation(.spring(response: 0.66, dampingFraction: 0.78).delay(0.08), value: showDescription)
 
                                 achievementStats(item)
                                     .transition(.move(edge: .bottom).combined(with: .opacity))
-                                    .animation(.spring(response: 0.66, dampingFraction: 0.78).delay(0.16), value: showDescription)
-
                                 tutorialPanel(item)
                                     .transition(.move(edge: .bottom).combined(with: .opacity))
-                                    .animation(.spring(response: 0.66, dampingFraction: 0.78).delay(0.24), value: showDescription)
                             }
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 8)
-                        .padding(.bottom, 34)
+                        .padding(.horizontal, 18).padding(.top, 7).padding(.bottom, 36)
                     }
                 }
             }
