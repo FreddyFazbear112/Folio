@@ -127,8 +127,7 @@ enum SteamAPI {
 // MARK: - Games tab
 
 struct FolioGamesView: View {
-    @State private var apiKey = SteamCredentialStore.load() ?? ""
-    @State private var steamID = UserDefaults.standard.string(forKey: "folio.steam.id") ?? ""
+        @State private var steamID = UserDefaults.standard.string(forKey: "folio.steam.id") ?? ""
     @State private var games: [SteamOwnedGame] = []
     @State private var selectedGame: SteamOwnedGame?
     @State private var showingConnection = false
@@ -152,7 +151,7 @@ struct FolioGamesView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         header
-                        if apiKey.isEmpty || steamID.isEmpty {
+                        if steamID.isEmpty {
                             connectPrompt
                         } else {
                             statsPanel
@@ -212,21 +211,13 @@ struct FolioGamesView: View {
             .sheet(isPresented: $showingConnection) {
                 SteamConnectionSheet(
                     initialSteamID: steamID,
-                    onConnect: { newKey, newID in
-                        do {
-                            try SteamCredentialStore.save(apiKey: newKey)
-                            apiKey = newKey
-                            steamID = newID
-                            UserDefaults.standard.set(newID, forKey: "folio.steam.id")
-                            errorMessage = nil
-                            Task { await refreshLibrary() }
-                        } catch {
-                            errorMessage = "Folio couldn't securely save your Steam key: \(error.localizedDescription)"
-                        }
+                    onConnect: { newID in
+                        steamID = newID
+                        UserDefaults.standard.set(newID, forKey: "folio.steam.id")
+                        errorMessage = nil
+                        Task { await refreshLibrary() }
                     },
                     onDisconnect: {
-                        SteamCredentialStore.remove()
-                        apiKey = ""
                         steamID = ""
                         games = []
                         UserDefaults.standard.removeObject(forKey: "folio.steam.id")
@@ -236,12 +227,12 @@ struct FolioGamesView: View {
                 .presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedGame) { game in
-                SteamGameDetailView(game: game, apiKey: apiKey, steamID: steamID)
+                SteamGameDetailView(game: game, steamID: steamID)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
             .task {
-                if !apiKey.isEmpty && !steamID.isEmpty && games.isEmpty {
+                if !steamID.isEmpty && games.isEmpty {
                     await refreshLibrary()
                 }
             }
@@ -282,7 +273,7 @@ struct FolioGamesView: View {
                 .font(.system(size: 28, weight: .light)).foregroundStyle(gold)
             Text("Bring your Steam library into Folio")
                 .font(.system(size: 22, design: .serif)).foregroundStyle(ink)
-            Text("Connect with your Steam Web API key and SteamID64 to see your games, playtime and achievements.")
+            Text("Connect your Steam profile to see your games, playtime and achievements—no API key required.")
                 .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.65))
             Button { showingConnection = true } label: {
                 Label("Connect Steam", systemImage: "link")
@@ -333,11 +324,11 @@ struct FolioGamesView: View {
 
     @MainActor
     private func refreshLibrary() async {
-        guard !apiKey.isEmpty, !steamID.isEmpty else { return }
+        guard !steamID.isEmpty else { return }
         loading = true
         defer { loading = false }
         do {
-            games = try await SteamAPI.ownedGames(apiKey: apiKey, steamID: steamID)
+            games = try await SteamAPI.ownedGames(steamID: steamID)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -371,7 +362,6 @@ private struct SteamGameRow: View {
 
 private struct SteamGameDetailView: View {
     let game: SteamOwnedGame
-    let apiKey: String
     let steamID: String
     @Environment(\.dismiss) private var dismiss
     @State private var achievements: [SteamAchievement] = []
@@ -448,7 +438,7 @@ private struct SteamGameDetailView: View {
         loading = true
         defer { loading = false }
         do {
-            achievements = try await SteamAPI.achievements(apiKey: apiKey, steamID: steamID, appID: game.appID)
+            achievements = try await SteamAPI.achievements(steamID: steamID, appID: game.appID)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
