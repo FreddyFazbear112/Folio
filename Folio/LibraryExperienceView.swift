@@ -43,9 +43,11 @@ struct FolioLibraryExperience: View {
                         catalogueContent
                     }
                 }
-                .padding(.horizontal, 21)
-                .padding(.top, 13)
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
                 .padding(.bottom, 30)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
         }
         .preferredColorScheme(.dark)
