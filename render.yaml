@@ -24,6 +24,6 @@ services:
       - key: STEAM_SESSION_SECRET
         generateValue: true
       - key: PUBLIC_BASE_URL
-        value: https://folio-api.onrender.com
+        value: https://folio-api-m99f.onrender.com
       - key: CORS_ORIGINS
         value: "*"
