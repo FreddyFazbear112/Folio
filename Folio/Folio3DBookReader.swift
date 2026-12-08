@@ -332,8 +332,8 @@ private struct SceneBookStage: UIViewRepresentable {
         leaf.renderingOrder = 10
         hinge.addChildNode(leaf)
 
+        let backMaterial = SCNMaterial()
         if let reverse {
-            let backMaterial = SCNMaterial()
             backMaterial.diffuse.contents = reverse
             backMaterial.lightingModel = .physicallyBased
             backMaterial.isDoubleSided = false
@@ -354,7 +354,7 @@ private struct SceneBookStage: UIViewRepresentable {
             duration: 0.92,
             usesShortestUnitArc: false
         )
-        flip.timingMode = .easeInEaseOut
+        flip.timingMode = SCNActionTimingMode.easeInEaseOut
 
         // Lift the sheet off the paper block as it crosses the gutter. The
         // small roll and fore-edge compression keep the turn from looking
@@ -369,7 +369,7 @@ private struct SceneBookStage: UIViewRepresentable {
             leaf.scale.x = 1 - Float(sin(progress * .pi)) * 0.035
             leaf.childNode(withName: "reverse-sheet", recursively: false)?.geometry = paperMesh(bend, CGFloat(progress) * .pi * 2, material: backMaterial)
         }
-        curl.timingMode = .easeInEaseOut
+        curl.timingMode = SCNActionTimingMode.easeInEaseOut
         hinge.runAction(.group([flip, curl])) { [weak hinge] in
             DispatchQueue.main.async { hinge?.removeFromParentNode() }
         }
