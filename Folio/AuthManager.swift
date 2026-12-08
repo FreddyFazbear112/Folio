@@ -98,6 +98,46 @@ struct SteamGame: Decodable, Identifiable {
     }
 }
 
+
+struct SteamStoreGameDetails: Decodable {
+    let name: String?
+    let shortDescription: String?
+    let headerImage: String?
+    let background: String?
+    let backgroundRaw: String?
+    let website: String?
+    let developers: [String]?
+    let publishers: [String]?
+    let genres: [SteamStoreGenre]?
+    let releaseDate: SteamStoreReleaseDate?
+    let screenshots: [SteamStoreScreenshot]?
+
+    var backgroundURL: URL? { URL(string: backgroundRaw ?? background ?? headerImage ?? "") }
+
+    enum CodingKeys: String, CodingKey {
+        case name, website, developers, publishers, genres, screenshots, background
+        case shortDescription = "short_description"
+        case headerImage = "header_image"
+        case backgroundRaw = "background_raw"
+        case releaseDate = "release_date"
+    }
+}
+struct SteamStoreGenre: Decodable, Identifiable {
+    let id: Int
+    let description: String
+}
+struct SteamStoreReleaseDate: Decodable { let date: String? }
+struct SteamStoreScreenshot: Decodable, Identifiable {
+    let id: Int
+    let pathFull: String
+    var fullURL: URL? { URL(string: pathFull) }
+    enum CodingKeys: String, CodingKey { case id; case pathFull = "path_full" }
+}
+private struct SteamStoreEnvelope: Decodable {
+    let success: Bool
+    let data: SteamStoreGameDetails?
+}
+
 private struct SteamLibraryResponse: Decodable {
     let games: [SteamGame]
 }
@@ -228,6 +268,23 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
         }
         return try JSONDecoder().decode(SteamLibraryResponse.self, from: data).games
             .sorted { $0.playtimeForever > $1.playtimeForever }
+    }
+
+    nonisolated static func fetchStoreDetails(appID: Int) async throws -> SteamStoreGameDetails? {
+        var components = URLComponents(string: "https://store.steampowered.com/api/appdetails")!
+        components.queryItems = [
+            URLQueryItem(name: "appids", value: String(appID)),
+            URLQueryItem(name: "cc", value: "us"),
+            URLQueryItem(name: "l", value: "en")
+        ]
+        guard let url = components.url else { throw SteamAPIError.requestFailed }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 18
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw SteamAPIError.requestFailed }
+        let decoded = try JSONDecoder().decode([String: SteamStoreEnvelope].self, from: data)
+        guard let entry = decoded[String(appID)], entry.success else { return nil }
+        return entry.data
     }
 
     func fetchAchievements(appID: Int) async throws -> [SteamAchievement] {
