@@ -21,10 +21,17 @@ struct FolioHomeExperience: View {
     }
 
     var body: some View {
-        ZStack {
-            Image("LibraryRoom").resizable().scaledToFill().ignoresSafeArea()
-            LinearGradient(colors: [ink.opacity(0.45), ink.opacity(0.76), ink.opacity(0.94)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            ScrollView(showsIndicators: false) {
+        GeometryReader { geometry in
+          ZStack {
+            Image("LibraryRoom")
+                .resizable()
+                .scaledToFill()
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+                .ignoresSafeArea()
+            LinearGradient(colors: [ink.opacity(0.45), ink.opacity(0.76), ink.opacity(0.94)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     masthead
                     Text(greeting)
@@ -68,9 +75,15 @@ struct FolioHomeExperience: View {
                         .frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 22)
                 }
                 .padding(.horizontal, 18)
-                .padding(.top, 10)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+                .frame(maxWidth: min(geometry.size.width, 520), alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+          }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
     }
 
