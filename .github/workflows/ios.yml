@@ -82,6 +82,17 @@ jobs:
           plutil -lint Folio/GoogleService-Info.plist
           echo "Firebase XML property list validated and ready."
           
+      - name: Generate Folio app icon before asset compilation
+        run: |
+          set -euo pipefail
+          ICON="Folio/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          env -u SDKROOT /usr/bin/xcrun swift Scripts/GenerateAppIcon.swift "$ICON"
+          test -s "$ICON"
+          sips -g pixelWidth -g pixelHeight "$ICON"
+          WIDTH="$(sips -g pixelWidth "$ICON" | awk '/pixelWidth/ {print $2}')"
+          HEIGHT="$(sips -g pixelHeight "$ICON" | awk '/pixelHeight/ {print $2}')"
+          test "$WIDTH" = "1024" && test "$HEIGHT" = "1024"
+
       - name: Build for physical iPhone (unsigned)
         run: |
           xcodebuild \
@@ -115,6 +126,9 @@ jobs:
         run: |
           APP_PATH="build-device/Build/Products/Release-iphoneos/Folio.app"
           test -d "$APP_PATH"
+          test -s "$APP_PATH/Assets.car"
+          ICON_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$APP_PATH/Info.plist")
+          test "$ICON_NAME" = "AppIcon"
           mkdir -p ipa/Payload
           ditto "$APP_PATH" ipa/Payload/Folio.app
           (cd ipa && /usr/bin/zip -qry ../Folio-iOS-Unsigned.ipa Payload)
