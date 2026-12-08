@@ -1,5 +1,6 @@
 import SwiftUI
-import FirebaseAuth
+import AuthenticationServices
+import UIKit
 
 // MARK: - Steam models and API
 
@@ -8,30 +9,18 @@ struct SteamOwnedGame: Decodable, Identifiable, Hashable {
     let name: String
     let playtimeForever: Int
     let imgIconURL: String?
-
     var id: Int { appID }
     var playtimeHours: Double { Double(playtimeForever) / 60.0 }
-
-    enum CodingKeys: String, CodingKey {
-        case appID = "appid"
-        case name
-        case playtimeForever = "playtime_forever"
-        case imgIconURL = "img_icon_url"
-    }
+    enum CodingKeys: String, CodingKey { case appID = "appid", name, playtimeForever = "playtime_forever", imgIconURL = "img_icon_url" }
 }
-
 private struct SteamOwnedGamesEnvelope: Decodable {
     let response: Response
     struct Response: Decodable {
         let gameCount: Int?
         let games: [SteamOwnedGame]?
-        enum CodingKeys: String, CodingKey {
-            case gameCount = "game_count"
-            case games
-        }
+        enum CodingKeys: String, CodingKey { case gameCount = "game_count", games }
     }
 }
-
 struct SteamAchievement: Decodable, Identifiable {
     let apiName: String
     let achieved: Int
@@ -40,19 +29,10 @@ struct SteamAchievement: Decodable, Identifiable {
     let description: String?
     let icon: String?
     let iconGray: String?
-
     var id: String { apiName }
     var isUnlocked: Bool { achieved == 1 }
-
-    enum CodingKeys: String, CodingKey {
-        case apiName = "apiname"
-        case achieved
-        case unlockTime = "unlocktime"
-        case name, description, icon
-        case iconGray = "icongray"
-    }
+    enum CodingKeys: String, CodingKey { case apiName = "apiname", achieved, unlockTime = "unlocktime", name, description, icon, iconGray = "icongray" }
 }
-
 private struct SteamAchievementsEnvelope: Decodable {
     let playerstats: PlayerStats
     struct PlayerStats: Decodable {
@@ -61,55 +41,127 @@ private struct SteamAchievementsEnvelope: Decodable {
         let achievements: [SteamAchievement]?
     }
 }
-
+struct SteamGameTag: Decodable, Identifiable {
+    let id: Int?
+    let description: String
+    var identity: String { "\(id ?? 0)-\(description)" }
+}
+struct SteamGameReleaseDate: Decodable {
+    let comingSoon: Bool?
+    let date: String?
+    enum CodingKeys: String, CodingKey { case comingSoon = "coming_soon", date }
+}
+struct SteamGameDetails: Decodable {
+    let name: String?
+    let shortDescription: String?
+    let detailedDescription: String?
+    let developers: [String]?
+    let publishers: [String]?
+    let releaseDate: SteamGameReleaseDate?
+    let genres: [SteamGameTag]?
+    let categories: [SteamGameTag]?
+    let headerImage: String?
+    let background: String?
+    let backgroundRaw: String?
+    let website: String?
+    enum CodingKeys: String, CodingKey {
+        case name, developers, publishers, genres, categories, website
+        case shortDescription = "short_description"
+        case detailedDescription = "detailed_description"
+        case releaseDate = "release_date"
+        case headerImage = "header_image"
+        case background, backgroundRaw = "background_raw"
+    }
+}
 enum SteamAPIError: LocalizedError {
-    case invalidURL
-    case invalidResponse
-    case privateProfile
-    case noAchievements
+    case invalidURL, invalidResponse, privateProfile, noAchievements, loginCancelled
     case http(Int)
-
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "Steam returned an invalid request URL."
-        case .invalidResponse: return "Steam returned data Folio couldn't understand."
-        case .privateProfile: return "Your Steam game details are private. Set Game details to Public in Steam privacy settings, then try again."
+        case .invalidURL: return "Folio's Steam server address is missing or invalid."
+        case .invalidResponse: return "Folio couldn't read the Steam response."
+        case .privateProfile: return "Your Steam Game details are private. Set Game details to Public in Steam privacy settings, then sync again."
         case .noAchievements: return "Steam doesn't expose achievement data for this game."
-        case .http(let code): return "Steam's service returned error \(code). Try again in a moment."
+        case .loginCancelled: return "Steam sign-in was cancelled."
+        case .http(let code): return "Folio's Steam service returned error \(code)."
         }
     }
 }
-
+@MainActor
+final class SteamOpenIDLogin: NSObject, ASWebAuthenticationPresentationContextProviding {
+    static let shared = SteamOpenIDLogin()
+    private var session: ASWebAuthenticationSession?
+    func authenticate(startURL: URL) async throws -> (steamID: String, token: String) {
+        try await withCheckedThrowingContinuation { continuation in
+            let auth = ASWebAuthenticationSession(url: startURL, callbackURLScheme: "folio") { [weak self] callback, error in
+                self?.session = nil
+                if let error {
+                    let nsError = error as NSError
+                    if nsError.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                        continuation.resume(throwing: SteamAPIError.loginCancelled)
+                    } else { continuation.resume(throwing: error) }
+                    return
+                }
+                guard let callback, callback.host == "steam-auth",
+                      let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems,
+                      let steamID = items.first(where: { $0.name == "steamID" })?.value,
+                      let token = items.first(where: { $0.name == "token" })?.value,
+                      steamID.count == 17, steamID.allSatisfy(\.isNumber), !token.isEmpty else {
+                    continuation.resume(throwing: SteamAPIError.invalidResponse)
+                    return
+                }
+                continuation.resume(returning: (steamID, token))
+            }
+            auth.presentationContextProvider = self
+            auth.prefersEphemeralWebBrowserSession = false
+            self.session = auth
+            if !auth.start() {
+                self.session = nil
+                continuation.resume(throwing: SteamAPIError.invalidResponse)
+            }
+        }
+    }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow) ?? UIWindow()
+    }
+}
 enum SteamAPI {
     private static var baseURL: URL? {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "FOLIO_API_BASE_URL") as? String,
               let url = URL(string: raw), url.scheme == "https" else { return nil }
         return url
     }
-    private static func request(_ path: String, steamID: String) async throws -> Data {
-        guard let base = baseURL, let user = Auth.auth().currentUser else { throw SteamAPIError.invalidResponse }
-        let token = try await user.getIDToken()
-        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+    private static func endpoint(_ path: String) throws -> URL {
+        guard let base = baseURL, var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
             throw SteamAPIError.invalidURL
         }
         let rootPath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         components.path = "/" + [rootPath, path].filter { !$0.isEmpty }.joined(separator: "/")
-        components.queryItems = [URLQueryItem(name: "steamID", value: steamID)]
         guard let url = components.url else { throw SteamAPIError.invalidURL }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 25
+        return url
+    }
+    static func loginURL() throws -> URL { try endpoint("v1/steam/auth/start") }
+    private static func request(_ path: String, steamToken: String) async throws -> Data {
+        guard !steamToken.isEmpty else { throw SteamAPIError.invalidResponse }
+        var request = URLRequest(url: try endpoint(path))
+        request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(steamToken)", forHTTPHeaderField: "Authorization")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw SteamAPIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             if http.statusCode == 403 { throw SteamAPIError.privateProfile }
+            if let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let message = payload["error"] as? String {
+                throw NSError(domain: "FolioSteam", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: message])
+            }
             throw SteamAPIError.http(http.statusCode)
         }
         return data
     }
-    static func ownedGames(steamID: String) async throws -> [SteamOwnedGame] {
-        let data = try await request("v1/steam/games", steamID: steamID)
+    static func ownedGames(steamToken: String) async throws -> [SteamOwnedGame] {
+        let data = try await request("v1/steam/games", steamToken: steamToken)
         let envelope = try JSONDecoder().decode(SteamOwnedGamesEnvelope.self, from: data)
         guard let games = envelope.response.games else { throw SteamAPIError.privateProfile }
         return games.sorted {
@@ -117,14 +169,18 @@ enum SteamAPI {
             return $0.playtimeForever > $1.playtimeForever
         }
     }
-    static func achievements(steamID: String, appID: Int) async throws -> [SteamAchievement] {
-        let data = try await request("v1/steam/games/\(appID)/achievements", steamID: steamID)
+    static func achievements(steamToken: String, appID: Int) async throws -> [SteamAchievement] {
+        let data = try await request("v1/steam/games/\(appID)/achievements", steamToken: steamToken)
         let envelope = try JSONDecoder().decode(SteamAchievementsEnvelope.self, from: data)
         guard envelope.playerstats.success else { throw SteamAPIError.noAchievements }
         return (envelope.playerstats.achievements ?? []).sorted {
             if $0.isUnlocked != $1.isUnlocked { return $0.isUnlocked && !$1.isUnlocked }
             return ($0.name ?? $0.apiName).localizedCaseInsensitiveCompare($1.name ?? $1.apiName) == .orderedAscending
         }
+    }
+    static func details(steamToken: String, appID: Int) async throws -> SteamGameDetails {
+        let data = try await request("v1/steam/games/\(appID)/details", steamToken: steamToken)
+        return try JSONDecoder().decode(SteamGameDetails.self, from: data)
     }
 }
 
