@@ -764,6 +764,8 @@ private struct SteamAchievementsPage: View {
     @State private var revealDetails = false
     @State private var impactFlash = false
     @State private var showTutorial = false
+    @State private var showDescription = false
+    @Namespace private var trophyMotion
 
     private var unlocked: Int { achievements.filter { $0.achieved == 1 }.count }
     private var visibleAchievements: [SteamAchievement] { showUnlockedOnly ? achievements.filter { $0.achieved == 1 } : achievements }
@@ -916,6 +918,7 @@ private struct SteamAchievementsPage: View {
         return Button {
             SoundEffects.softTap()
             revealDetails = false
+            showDescription = false
             showTutorial = false
             withAnimation(.spring(response: 0.62, dampingFraction: 0.72)) { selectedAchievement = item }
         } label: {
@@ -924,6 +927,7 @@ private struct SteamAchievementsPage: View {
                     Circle().fill(isUnlocked ? FolioPalette.gold.opacity(0.14) : Color.white.opacity(0.035)).frame(width: 76, height: 76)
                     Circle().stroke(FolioPalette.gold.opacity(isUnlocked ? 0.38 : 0.10), lineWidth: 1).frame(width: 70, height: 70)
                     Image(systemName: "trophy.fill")
+                        .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
                         .font(.system(size: 43, weight: .medium))
                         .foregroundStyle(isUnlocked ? LinearGradient(colors: [Color(red: 1, green: 0.91, blue: 0.60), FolioPalette.gold, Color(red: 0.52, green: 0.32, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing) : LinearGradient(colors: [Color.gray.opacity(0.55), Color.gray.opacity(0.22)], startPoint: .top, endPoint: .bottom))
                         .shadow(color: isUnlocked ? FolioPalette.gold.opacity(0.65) : .clear, radius: 10, y: 3)
@@ -948,6 +952,7 @@ private struct SteamAchievementsPage: View {
                     .frame(height: 8).shadow(color: .black.opacity(0.45), radius: 5, y: 5)
             }
             .padding(.horizontal, 3).contentShape(Rectangle())
+            .opacity(selectedAchievement?.id == item.id ? 0 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.name ?? item.apiname), \(isUnlocked ? "unlocked" : "locked")")
@@ -982,6 +987,7 @@ private struct SteamAchievementsPage: View {
                                     .rotationEffect(.degrees(revealDetails ? 110 : 0))
                                     .animation(.linear(duration: 16).repeatForever(autoreverses: false), value: revealDetails)
                                 Image(systemName: "trophy.fill")
+                                    .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
                                     .font(.system(size: 78, weight: .medium))
                                     .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.94, blue: 0.72), FolioPalette.gold, Color(red: 0.45, green: 0.27, blue: 0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .shadow(color: FolioPalette.gold.opacity(0.75), radius: 24, y: 7)
@@ -1002,7 +1008,10 @@ private struct SteamAchievementsPage: View {
                                 withAnimation(.spring(response: 0.76, dampingFraction: 0.62)) { revealDetails = true }
                                 Task {
                                     try? await Task.sleep(nanoseconds: 680_000_000)
-                                    withAnimation(.easeOut(duration: 0.22)) { impactFlash = true }
+                                    withAnimation(.easeOut(duration: 0.22)) {
+                                        impactFlash = true
+                                        showDescription = true
+                                    }
                                     SoundEffects.softTap()
                                     try? await Task.sleep(nanoseconds: 160_000_000)
                                     withAnimation(.easeOut(duration: 0.42)) { impactFlash = false }
@@ -1034,7 +1043,7 @@ private struct SteamAchievementsPage: View {
                             .buttonStyle(.plain)
                             .disabled(revealDetails)
 
-                            if revealDetails {
+                            if showDescription {
                                 VStack(alignment: .leading, spacing: 15) {
                                     HStack(spacing: 10) {
                                         Image(systemName: "text.alignleft").font(.system(size: 13, weight: .bold)).foregroundStyle(FolioPalette.gold)
