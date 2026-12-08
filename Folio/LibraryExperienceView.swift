@@ -51,7 +51,7 @@ struct FolioLibraryExperience: View {
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showImportSheet) { FolioImportModal() }
+        .sheet(isPresented: $showImportSheet) { AddBookView().environmentObject(library) }
         .onChange(of: query) { _, value in
             if section == 1 {
                 Task { await searchCatalogue(value) }
