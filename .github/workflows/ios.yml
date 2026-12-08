@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/steam-openid-auth
   workflow_dispatch:
 
 # A shared concurrency group cancels older pending runs during rapid commits.
