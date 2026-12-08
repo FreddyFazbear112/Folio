@@ -427,9 +427,10 @@ private struct SteamGameRow: View {
 
 private struct SteamGameDetailView: View {
     let game: SteamOwnedGame
-    let steamID: String
+    let steamToken: String
     @Environment(\.dismiss) private var dismiss
     @State private var achievements: [SteamAchievement] = []
+    @State private var details: SteamGameDetails?
     @State private var loading = true
     @State private var errorMessage: String?
     private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
@@ -448,12 +449,13 @@ private struct SteamGameDetailView: View {
                         Spacer()
                         Text("STEAM ACHIEVEMENTS").font(.system(size: 8, weight: .bold)).tracking(2).foregroundStyle(gold)
                     }
-                    AsyncImage(url: URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(game.appID)/header.jpg")) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() }
-                        else { Color.white.opacity(0.06) }
+                    gameHero
+                    Text(details?.name ?? game.name).font(.system(size: 28, design: .serif)).foregroundStyle(ink)
+                    if let description = details?.shortDescription, !description.isEmpty {
+                        Text(description.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression))
+                            .font(.system(size: 12, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.72))
                     }
-                    .frame(height: 155).clipped().clipShape(RoundedRectangle(cornerRadius: 12))
-                    Text(game.name).font(.system(size: 28, design: .serif)).foregroundStyle(ink)
+                    gameFacts
                     HStack(spacing: 6) {
                         Text("\(unlocked) / \(achievements.count) UNLOCKED")
                         Spacer()
@@ -495,19 +497,66 @@ private struct SteamGameDetailView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .task { await loadAchievements() }
+        .task { await loadGameData() }
+    }
+
+    private var gameHero: some View {
+        ZStack {
+            AsyncImage(url: URL(string: details?.backgroundRaw ?? details?.background ?? details?.headerImage ?? "https://cdn.akamai.steamstatic.com/steam/apps/\(game.appID)/header.jpg")) { phase in
+                if let image = phase.image { image.resizable().scaledToFill() }
+                else { Color.white.opacity(0.06) }
+            }
+            .frame(height: 255).clipped()
+            LinearGradient(colors: [.black.opacity(0.08), .black.opacity(0.58), .black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 14) {
+                Spacer()
+                AsyncImage(url: URL(string: "https://cdn.cloudflare.steamstatic.com/steam/apps/\(game.appID)/logo.png")) { phase in
+                    if let image = phase.image { image.resizable().scaledToFit() }
+                    else { Text(details?.name ?? game.name).font(.system(size: 25, design: .serif)).foregroundStyle(.white).multilineTextAlignment(.center) }
+                }
+                .frame(maxWidth: 250).frame(height: 78)
+                Text(String(format: "%.1f HOURS IN YOUR LIBRARY", game.playtimeHours))
+                    .font(.system(size: 8, weight: .bold, design: .monospaced)).tracking(1.5).foregroundStyle(.white.opacity(0.78))
+                Spacer()
+            }.padding(18)
+        }
+        .frame(height: 255)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.10), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 9)
+        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+    }
+
+    private var gameFacts: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let date = details?.releaseDate?.date, !date.isEmpty { fact("RELEASED", date) }
+            if let developers = details?.developers, !developers.isEmpty { fact("DEVELOPER", developers.joined(separator: ", ")) }
+            if let publishers = details?.publishers, !publishers.isEmpty { fact("PUBLISHER", publishers.joined(separator: ", ")) }
+            if let genres = details?.genres, !genres.isEmpty { fact("GENRES", genres.map(\.description).joined(separator: " · ")) }
+            if let categories = details?.categories, !categories.isEmpty { fact("FEATURES", categories.prefix(5).map(\.description).joined(separator: " · ")) }
+        }
+        .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.system(size: 7, weight: .bold)).tracking(1.4).foregroundStyle(gold)
+            Text(value).font(.system(size: 11, design: .serif)).foregroundStyle(ink.opacity(0.82))
+        }
     }
 
     @MainActor
-    private func loadAchievements() async {
+    private func loadGameData() async {
         loading = true
-        defer { loading = false }
+        async let achievementTask = SteamAPI.achievements(steamToken: steamToken, appID: game.appID)
+        async let detailsTask = SteamAPI.details(steamToken: steamToken, appID: game.appID)
         do {
-            achievements = try await SteamAPI.achievements(steamID: steamID, appID: game.appID)
+            achievements = try await achievementTask
             errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+        } catch { errorMessage = error.localizedDescription }
+        do { details = try await detailsTask } catch { /* Some Steam titles have no public Store page. */ }
+        loading = false
     }
 }
 
