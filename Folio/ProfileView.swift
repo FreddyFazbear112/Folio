@@ -893,7 +893,7 @@ private struct SteamAchievementsPage: View {
                 Text("Choose one to inspect").font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted)
             }
             Spacer()
-            Image(systemName: "sparkles").foregroundStyle(FolioPalette.gold).symbolEffect(.rotate, options: .repeating)
+            Image(systemName: "sparkles").foregroundStyle(FolioPalette.gold)
         }
     }
 
@@ -1006,7 +1006,7 @@ private struct SteamAchievementsPage: View {
         do {
             achievements = try await steam.fetchAchievements(appID: game.appid)
             if selectedAchievement == nil { selectedAchievement = achievements.first(where: { $0.achieved == 1 }) ?? achievements.first }
-        } catch { error = error.localizedDescription }
+        } catch let caughtError { error = caughtError.localizedDescription }
         isLoading = false
         withAnimation(.spring(response: 0.62, dampingFraction: 0.58)) { appeared = true }
     }
