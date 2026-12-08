@@ -1,4 +1,5 @@
 import express from "express";
+import crypto from "node:crypto";
 import cors from "cors";
 import helmet from "helmet";
 import pg from "pg";
@@ -195,8 +196,85 @@ app.put("/v1/me/profile", requireUser, async (req, res) => {
 });
 
 
-app.get("/v1/steam/games", requireUser, async (req, res) => {
-  const steamID = String(req.query.steamID || "");
+// Steam OpenID: the browser goes to Steam itself. Folio never handles Steam passwords.
+const steamLoginStates = new Map();
+const steamSessionSecret = () => process.env.STEAM_SESSION_SECRET || "";
+const steamBaseURL = () => (process.env.PUBLIC_API_URL || "").replace(/\\/$/, "");
+
+function signSteamSession(steamID) {
+  const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
+  const nonce = crypto.randomBytes(12).toString("hex");
+  const payload = `${steamID}.${expires}.${nonce}`;
+  const signature = crypto.createHmac("sha256", steamSessionSecret()).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+function requireSteamUser(req, res, next) {
+  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const parts = token.split(".");
+  if (!steamSessionSecret() || parts.length !== 4) return res.status(401).json({ error: "Sign in with Steam again." });
+  const [steamID, expires, nonce, signature] = parts;
+  if (!/^\\d{17}$/.test(steamID) || !/^\\d+$/.test(expires) || Number(expires) < Math.floor(Date.now() / 1000)) {
+    return res.status(401).json({ error: "Your Steam session expired. Sign in again." });
+  }
+  const payload = `${steamID}.${expires}.${nonce}`;
+  const expected = crypto.createHmac("sha256", steamSessionSecret()).update(payload).digest();
+  let actual;
+  try { actual = Buffer.from(signature, "base64url"); } catch { return res.status(401).json({ error: "Invalid Steam session." }); }
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return res.status(401).json({ error: "Invalid Steam session." });
+  req.steamID = steamID;
+  next();
+}
+
+app.get("/v1/steam/auth/start", (req, res) => {
+  const base = steamBaseURL();
+  if (!base || !steamSessionSecret()) return res.status(503).send("Steam website sign-in is not configured on Folio's server.");
+  const state = crypto.randomBytes(24).toString("hex");
+  steamLoginStates.set(state, Date.now() + 10 * 60 * 1000);
+  const returnTo = `${base}/v1/steam/auth/callback?state=${encodeURIComponent(state)}`;
+  const params = new URLSearchParams({
+    "openid.ns": "http://specs.openid.net/auth/2.0",
+    "openid.mode": "checkid_setup",
+    "openid.return_to": returnTo,
+    "openid.realm": base,
+    "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select",
+    "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select"
+  });
+  res.redirect(302, `https://steamcommunity.com/openid/login?${params}`);
+});
+
+app.get("/v1/steam/auth/callback", async (req, res) => {
+  const state = String(req.query.state || "");
+  const expiresAt = steamLoginStates.get(state);
+  steamLoginStates.delete(state);
+  if (!expiresAt || expiresAt < Date.now()) return res.status(400).send("Steam sign-in expired. Return to Folio and try again.");
+  const claimedID = String(req.query["openid.claimed_id"] || "");
+  const match = claimedID.match(/^https?:\\/\\/steamcommunity\\.com\\/openid\\/id\\/(\\d{17})$/);
+  if (req.query["openid.mode"] !== "id_res" || !match) return res.status(401).send("Steam did not return a valid account.");
+  try {
+    const verification = new URLSearchParams();
+    for (const [key, value] of Object.entries(req.query)) {
+      if (key.startsWith("openid.") && typeof value === "string") verification.set(key, value);
+    }
+    verification.set("openid.mode", "check_authentication");
+    const upstream = await fetch("https://steamcommunity.com/openid/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "text/plain" },
+      body: verification,
+      signal: AbortSignal.timeout(15000)
+    });
+    const body = await upstream.text();
+    if (!upstream.ok || !/\\bis_valid:true\\b/.test(body)) return res.status(401).send("Steam could not verify this login.");
+    const steamID = match[1];
+    const token = signSteamSession(steamID);
+    res.set("Cache-Control", "no-store");
+    res.redirect(302, `folio://steam-auth?steamID=${steamID}&token=${encodeURIComponent(token)}`);
+  } catch {
+    res.status(502).send("Couldn't verify Steam right now. Please try again.");
+  }
+});
+
+app.get("/v1/steam/games", requireSteamUser, async (req, res) => {
+  const steamID = req.steamID;
   if (!/^\d{17}$/.test(steamID)) return res.status(400).json({ error: "Enter a valid SteamID64." });
   const key = process.env.STEAM_WEB_API_KEY;
   if (!key) return res.status(503).json({ error: "Steam sync is not configured on the Folio server yet." });
