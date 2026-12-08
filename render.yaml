@@ -21,5 +21,11 @@ services:
           property: connectionString
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
+      - key: STEAM_API_KEY
+        sync: false
+      - key: STEAM_SESSION_SECRET
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        value: https://folio-api.onrender.com
       - key: CORS_ORIGINS
         value: "*"
