@@ -81,6 +81,49 @@ final class AuthManager: ObservableObject {
 }
 
 
+struct SteamGame: Decodable, Identifiable {
+    let appid: Int
+    let name: String
+    let playtimeForever: Int
+    let imgIconURL: String?
+
+    var id: Int { appid }
+    var hoursPlayed: Int { playtimeForever / 60 }
+    var headerURL: URL? { URL(string: "https://cdn.akamai.steamstatic.com/steam/apps/\(appid)/header.jpg") }
+
+    enum CodingKeys: String, CodingKey {
+        case appid, name
+        case playtimeForever = "playtime_forever"
+        case imgIconURL = "img_icon_url"
+    }
+}
+
+private struct SteamLibraryResponse: Decodable {
+    let games: [SteamGame]
+}
+
+struct SteamAchievement: Decodable, Identifiable {
+    let apiname: String
+    let achieved: Int
+    let name: String?
+    let description: String?
+    var id: String { apiname }
+}
+
+private struct SteamAchievementsResponse: Decodable {
+    let achievements: [SteamAchievement]
+}
+
+enum SteamAPIError: LocalizedError {
+    case notConnected, requestFailed
+    var errorDescription: String? {
+        switch self {
+        case .notConnected: return "Connect your Steam account to see your games."
+        case .requestFailed: return "Steam couldn't load this data. Check your profile privacy settings and try again."
+        }
+    }
+}
+
 struct SteamProfile: Decodable {
     let steamid: String
     let personaname: String
@@ -170,6 +213,36 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
         Self.deleteToken()
         profile = nil
         errorMessage = nil
+    }
+
+    func fetchLibrary() async throws -> [SteamGame] {
+        guard let base = apiBaseURL, let token = Self.readToken() else {
+            throw SteamAPIError.notConnected
+        }
+        var request = URLRequest(url: base.appendingPathComponent("v1/steam/library"))
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 25
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw SteamAPIError.requestFailed
+        }
+        return try JSONDecoder().decode(SteamLibraryResponse.self, from: data).games
+            .sorted { $0.playtimeForever > $1.playtimeForever }
+    }
+
+    func fetchAchievements(appID: Int) async throws -> [SteamAchievement] {
+        guard let base = apiBaseURL, let token = Self.readToken() else {
+            throw SteamAPIError.notConnected
+        }
+        var request = URLRequest(url: base.appendingPathComponent("v1/steam/achievements/\(appID)"))
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 18
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw SteamAPIError.requestFailed
+        }
+        return (try JSONDecoder().decode(SteamAchievementsResponse.self, from: data).achievements)
+            .sorted { $0.achieved > $1.achieved }
     }
 
     private func exchange(ticket: String) async {
