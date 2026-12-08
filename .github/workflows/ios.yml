@@ -37,6 +37,24 @@ jobs:
       - name: Resolve Swift packages
         run: xcodebuild -resolvePackageDependencies -project Folio.xcodeproj -scheme Folio
 
+      - name: Prepare Firebase Google Sign-In configuration
+        env:
+          FIREBASE_CONFIG_B64: ${{ secrets.FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          mkdir -p Folio
+          if [ -n "$FIREBASE_CONFIG_B64" ]; then
+            printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > Folio/GoogleService-Info.plist
+            plutil -lint Folio/GoogleService-Info.plist
+            echo "Firebase configuration loaded."
+          else
+            cat > Folio/GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict/></plist>
+          PLIST
+            echo "::warning::Google sign-in is disabled in this IPA. Add FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 in GitHub Actions secrets."
+          fi
+
       - name: Build for physical iPhone (unsigned)
         run: |
           xcodebuild \
