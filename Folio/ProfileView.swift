@@ -727,108 +727,307 @@ private struct SteamAchievementsPage: View {
     @State private var error: String?
     @State private var appeared = false
     @State private var showUnlockedOnly = false
+    @State private var selectedAchievement: SteamAchievement?
+    @State private var detailAchievement: SteamAchievement?
 
     private var unlocked: Int { achievements.filter { $0.achieved == 1 }.count }
     private var visibleAchievements: [SteamAchievement] { showUnlockedOnly ? achievements.filter { $0.achieved == 1 } : achievements }
+    private var completion: CGFloat { achievements.isEmpty ? 0 : CGFloat(unlocked) / CGFloat(achievements.count) }
 
     var body: some View {
         ZStack {
             FolioPalette.bg.ignoresSafeArea()
+            RadialGradient(colors: [FolioPalette.gold.opacity(0.20), .clear], center: .top, startRadius: 10, endRadius: 420).ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 19) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("THE TROPHY ROOM").font(.system(size: 9, weight: .black, design: .rounded)).tracking(2).foregroundStyle(FolioPalette.gold)
-                            Text("Achievements").font(.system(size: 32, design: .serif)).foregroundStyle(FolioPalette.cream)
-                        }
-                        Spacer()
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(FolioPalette.cream)
-                                .frame(width: 38, height: 38).background(FolioPalette.cardElevated, in: Circle())
-                        }.buttonStyle(.plain)
-                    }.padding(.top, 12)
-
-                    HStack(spacing: 14) {
-                        AsyncImage(url: game.headerURL) { image in image.resizable().scaledToFill() } placeholder: { FolioPalette.cardElevated }
-                            .frame(width: 100, height: 58).clipped().clipShape(RoundedRectangle(cornerRadius: 10))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(game.name).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.cream).lineLimit(2)
-                            Text("\(unlocked) OF \(achievements.count) UNLOCKED").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1).foregroundStyle(FolioPalette.gold)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(achievements.isEmpty ? 0 : Int(Double(unlocked) / Double(achievements.count) * 100))%")
-                                .font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.cream)
-                            Spacer()
-                            Text("COMPLETION").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.3).foregroundStyle(FolioPalette.muted)
-                        }
-                        GeometryReader { proxy in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(FolioPalette.cardElevated)
-                                Capsule().fill(LinearGradient(colors: [FolioPalette.gold, Color(red: 1, green: 0.88, blue: 0.65)], startPoint: .leading, endPoint: .trailing))
-                                    .frame(width: proxy.size.width * (achievements.isEmpty ? 0 : CGFloat(unlocked) / CGFloat(achievements.count)))
-                            }
-                        }.frame(height: 9)
-                    }.padding(16).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 17))
-
-                    HStack {
-                        Text(showUnlockedOnly ? "THE ONES YOU'VE GOT" : "EVERY CHALLENGE").font(.system(size: 9, weight: .black, design: .rounded)).tracking(1.5).foregroundStyle(FolioPalette.gold)
-                        Spacer()
-                        Button(showUnlockedOnly ? "Show all" : "Unlocked only") {
-                            withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) { showUnlockedOnly.toggle() }
-                        }.font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.gold)
-                    }
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                    gamePlinth
+                    progressPanel
+                    shelfHeading
                     if isLoading {
-                        ProgressView("Opening the trophy cabinet…").tint(FolioPalette.gold).frame(maxWidth: .infinity).padding(30)
+                        VStack(spacing: 14) {
+                            ProgressView().tint(FolioPalette.gold).scaleEffect(1.3)
+                            Text("THE CURATORS ARE POLISHING YOUR TROPHIES").font(.system(size: 9, weight: .black, design: .rounded)).tracking(1.4).foregroundStyle(FolioPalette.gold)
+                        }.frame(maxWidth: .infinity).padding(.vertical, 55)
                     } else if let error {
-                        Text(error).font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted)
+                        VStack(spacing: 10) {
+                            Image(systemName: "wifi.exclamationmark").font(.system(size: 28)).foregroundStyle(FolioPalette.gold)
+                            Text("The trophy room is locked").font(.system(size: 19, design: .serif)).foregroundStyle(FolioPalette.cream)
+                            Text(error).font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted).multilineTextAlignment(.center)
+                            Button("Try again") { Task { await loadAchievements() } }.foregroundStyle(FolioPalette.gold)
+                        }.frame(maxWidth: .infinity).padding(25)
                     } else if achievements.isEmpty {
-                        Text("No achievement data is available for this game.").font(.system(size: 13, design: .serif)).foregroundStyle(FolioPalette.muted).padding(20)
+                        Text("This game has no public achievement data.").font(.system(size: 13, design: .serif)).foregroundStyle(FolioPalette.muted).padding(20)
                     } else {
-                        LazyVStack(spacing: 10) {
-                            ForEach(Array(visibleAchievements.enumerated()), id: \.element.id) { index, item in
-                                HStack(spacing: 12) {
-                                    ZStack(alignment: .bottomTrailing) {
-                                        RoundedRectangle(cornerRadius: 12).fill(item.achieved == 1 ? FolioPalette.gold.opacity(0.16) : FolioPalette.cardElevated).frame(width: 48, height: 48)
-                                        if let raw = (item.achieved == 1 ? item.icon : (item.iconGray ?? item.icon)), let url = URL(string: raw) {
-                                            AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: {
-                                                Image(systemName: "trophy.fill").foregroundStyle(FolioPalette.muted)
-                                            }.frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 8))
-                                        } else {
-                                            Image(systemName: item.achieved == 1 ? "trophy.fill" : "lock.fill").font(.system(size: 17, weight: .bold))
-                                                .foregroundStyle(item.achieved == 1 ? FolioPalette.gold : FolioPalette.muted)
-                                        }
-                                        if item.achieved != 1 {
-                                            Image(systemName: "lock.fill").font(.system(size: 8, weight: .black))
-                                                .foregroundStyle(.white).padding(4).background(FolioPalette.bg, in: Circle()).offset(x: 3, y: 3)
-                                        }
-                                    }
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(item.name ?? item.apiname).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.cream)
-                                        if let desc = item.description, !desc.isEmpty {
-                                            Text(desc).font(.system(size: 10, design: .serif)).foregroundStyle(FolioPalette.muted).lineLimit(3)
-                                        }
-                                    }
-                                    Spacer(minLength: 0)
-                                    if item.achieved == 1 { Image(systemName: "checkmark.seal.fill").foregroundStyle(FolioPalette.gold) }
-                                }
-                                .padding(12).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 15))
-                                .overlay(RoundedRectangle(cornerRadius: 15).stroke(item.achieved == 1 ? FolioPalette.gold.opacity(0.22) : FolioPalette.border, lineWidth: 1))
-                                .scaleEffect(appeared ? 1 : 0.94).opacity(appeared ? 1 : 0)
-                                .animation(.spring(response: 0.42, dampingFraction: 0.72).delay(Double(min(index, 12)) * 0.025), value: appeared)
-                            }
+                        trophyShelves
+                        if let selectedAchievement {
+                            selectedAchievementPanel(selectedAchievement)
+                                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .scale(scale: 0.94).combined(with: .opacity)))
+                        } else {
+                            Text("TAP A TROPHY TO BRING ITS ACHIEVEMENT INTO THE LIGHT")
+                                .font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.3)
+                                .foregroundStyle(FolioPalette.muted).frame(maxWidth: .infinity).padding(.top, 3)
                         }
                     }
-                }.padding(.horizontal, 18).padding(.bottom, 35)
+                    Text("YOUR COLLECTION · STEAM").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1.7)
+                        .foregroundStyle(FolioPalette.muted).frame(maxWidth: .infinity).padding(.top, 8)
+                }
+                .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 38)
+                .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
         }
-        .task {
-            do { achievements = try await steam.fetchAchievements(appID: game.appid) }
-            catch { self.error = error.localizedDescription }
-            isLoading = false
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { appeared = true }
+        .statusBarHidden()
+        .sheet(item: $detailAchievement) { achievement in
+            SteamAchievementDetail(game: game, achievement: achievement)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.hidden)
+        }
+        .task { await loadAchievements() }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 7) {
+                    Image(systemName: "sparkles").symbolEffect(.pulse, options: .repeating)
+                    Text("THE TROPHY GALLERY")
+                }.font(.system(size: 9, weight: .black, design: .rounded)).tracking(2).foregroundStyle(FolioPalette.gold)
+                Text("A room of your own").font(.system(size: 31, design: .serif)).foregroundStyle(FolioPalette.cream)
+                Text("Every challenge. Every little victory.").font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted)
+            }
+            Spacer()
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(FolioPalette.cream)
+                    .frame(width: 38, height: 38).background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 1))
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private var gamePlinth: some View {
+        ZStack(alignment: .bottomLeading) {
+            AsyncImage(url: game.headerURL) { phase in
+                if case .success(let image) = phase { image.resizable().scaledToFill().blur(radius: 3) }
+                else { LinearGradient(colors: [FolioPalette.walnut, FolioPalette.card], startPoint: .topLeading, endPoint: .bottomTrailing) }
+            }
+            .frame(height: 116).clipped()
+            LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom)
+            HStack(spacing: 12) {
+                Image(systemName: "crown.fill").font(.system(size: 22)).foregroundStyle(FolioPalette.gold)
+                    .shadow(color: FolioPalette.gold.opacity(0.8), radius: 12)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(game.name).font(.system(size: 16, weight: .bold, design: .serif)).foregroundStyle(.white).lineLimit(2)
+                    Text("\(unlocked) OF \(achievements.count) TROPHIES CLAIMED")
+                        .font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.1).foregroundStyle(FolioPalette.gold)
+                }
+                Spacer()
+            }.padding(15)
+        }
+        .frame(height: 116).clipShape(RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(FolioPalette.gold.opacity(0.28), lineWidth: 1))
+        .shadow(color: FolioPalette.gold.opacity(0.10), radius: 20, x: 0, y: 8)
+    }
+
+    private var progressPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(Int(completion * 100))%").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.cream)
+                Spacer()
+                Text("\(unlocked) / \(achievements.count) UNLOCKED").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1).foregroundStyle(FolioPalette.gold)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(FolioPalette.cardElevated)
+                    Capsule().fill(LinearGradient(colors: [FolioPalette.gold, Color(red: 1, green: 0.91, blue: 0.69), .white], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * (appeared ? completion : 0))
+                        .shadow(color: FolioPalette.gold.opacity(0.7), radius: 7)
+                }
+            }.frame(height: 8)
+            HStack {
+                Text("THE COLLECTION").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.2).foregroundStyle(FolioPalette.muted)
+                Spacer()
+                Button(showUnlockedOnly ? "Show every trophy" : "Only unlocked") {
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.72)) { showUnlockedOnly.toggle(); selectedAchievement = nil }
+                }.font(.system(size: 9, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.gold)
+            }
+        }
+        .padding(16).background(FolioPalette.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(FolioPalette.gold.opacity(0.17), lineWidth: 1))
+    }
+
+    private var shelfHeading: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("THE TROPHY SHELVES").font(.system(size: 9, weight: .black, design: .rounded)).tracking(1.7).foregroundStyle(FolioPalette.gold)
+                Text("Choose one to inspect").font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted)
+            }
+            Spacer()
+            Image(systemName: "sparkles").foregroundStyle(FolioPalette.gold).symbolEffect(.rotate, options: .repeating)
+        }
+    }
+
+    private var trophyShelves: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 15) {
+            ForEach(Array(visibleAchievements.enumerated()), id: \.element.id) { index, item in
+                trophyButton(item, index: index)
+            }
+        }
+        .padding(.vertical, 7)
+    }
+
+    private func trophyButton(_ item: SteamAchievement, index: Int) -> some View {
+        let isSelected = selectedAchievement?.id == item.id
+        let isUnlocked = item.achieved == 1
+        return Button {
+            SoundEffects.softTap()
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.58, blendDuration: 0.1)) { selectedAchievement = item }
+        } label: {
+            VStack(spacing: 5) {
+                ZStack {
+                    Circle().fill(isUnlocked ? FolioPalette.gold.opacity(0.14) : Color.white.opacity(0.035)).frame(width: 76, height: 76)
+                    Circle().stroke(isSelected ? FolioPalette.gold : FolioPalette.gold.opacity(isUnlocked ? 0.38 : 0.10), lineWidth: isSelected ? 2 : 1)
+                        .frame(width: 70, height: 70)
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 43, weight: .medium))
+                        .foregroundStyle(isUnlocked ? LinearGradient(colors: [Color(red: 1, green: 0.91, blue: 0.60), FolioPalette.gold, Color(red: 0.52, green: 0.32, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing) : LinearGradient(colors: [Color.gray.opacity(0.55), Color.gray.opacity(0.22)], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: isUnlocked ? FolioPalette.gold.opacity(0.65) : .clear, radius: isSelected ? 16 : 7, y: 3)
+                        .overlay {
+                            if let raw = (isUnlocked ? item.icon : (item.iconGray ?? item.icon)), let url = URL(string: raw) {
+                                AsyncImage(url: url) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: { Circle().fill(FolioPalette.cardElevated) }
+                                .frame(width: 23, height: 23).clipShape(Circle())
+                                .overlay(Circle().stroke(FolioPalette.cream.opacity(0.8), lineWidth: 1))
+                                .offset(y: -5)
+                            }
+                        }
+                    if isUnlocked {
+                        Image(systemName: "sparkle").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                            .offset(x: 29, y: -27).opacity(isSelected ? 1 : 0.65)
+                    } else {
+                        Image(systemName: "lock.fill").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
+                            .padding(5).background(FolioPalette.bg, in: Circle()).offset(x: 27, y: 25)
+                    }
+                }
+                .scaleEffect(isSelected ? 1.20 : (appeared ? 1 : 0.45))
+                .rotation3DEffect(.degrees(isSelected ? -9 : (appeared ? 0 : 35)), axis: (x: 1, y: 0, z: 0))
+                .offset(y: isSelected ? -8 : 0)
+                .animation(.spring(response: 0.48, dampingFraction: 0.56).delay(Double(min(index, 20)) * 0.025), value: appeared)
+                .animation(.spring(response: 0.38, dampingFraction: 0.48), value: isSelected)
+                Text(item.name ?? item.apiname).font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(isSelected ? FolioPalette.gold : FolioPalette.cream).lineLimit(2).multilineTextAlignment(.center).frame(height: 25)
+                Rectangle().fill(LinearGradient(colors: [Color.clear, FolioPalette.gold.opacity(isUnlocked ? 0.8 : 0.2), Color.clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 2)
+                RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [Color(red: 0.38, green: 0.23, blue: 0.13), Color(red: 0.17, green: 0.10, blue: 0.07), Color(red: 0.38, green: 0.23, blue: 0.13)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: 8)
+                    .overlay(alignment: .bottom) { Rectangle().fill(FolioPalette.gold.opacity(0.16)).frame(height: 1).offset(y: 2) }
+                    .shadow(color: .black.opacity(0.45), radius: 5, y: 5)
+            }
+            .padding(.horizontal, 3).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(item.name ?? item.apiname), \(isUnlocked ? "unlocked" : "locked")")
+    }
+
+    private func selectedAchievementPanel(_ item: SteamAchievement) -> some View {
+        Button {
+            SoundEffects.softTap()
+            detailAchievement = item
+        } label: {
+            HStack(spacing: 14) {
+                achievementArtwork(item, size: 66)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("TROPHY SELECTED").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.5).foregroundStyle(FolioPalette.gold)
+                    Text(item.name ?? item.apiname).font(.system(size: 16, weight: .bold, design: .serif)).foregroundStyle(FolioPalette.cream).lineLimit(2)
+                    Text(item.description?.isEmpty == false ? item.description! : "Tap to reveal the full achievement details")
+                        .font(.system(size: 10, design: .serif)).foregroundStyle(FolioPalette.muted).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right.circle.fill").font(.system(size: 23)).foregroundStyle(FolioPalette.gold)
+            }
+            .padding(15).background(LinearGradient(colors: [FolioPalette.cardElevated, FolioPalette.card], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(FolioPalette.gold.opacity(0.42), lineWidth: 1))
+            .shadow(color: FolioPalette.gold.opacity(0.13), radius: 18, y: 8)
+        }.buttonStyle(.plain)
+    }
+
+    private func achievementArtwork(_ item: SteamAchievement, size: CGFloat) -> some View {
+        let raw = item.achieved == 1 ? item.icon : (item.iconGray ?? item.icon)
+        return ZStack {
+            RoundedRectangle(cornerRadius: 14).fill(FolioPalette.gold.opacity(item.achieved == 1 ? 0.17 : 0.06))
+            if let raw, let url = URL(string: raw) {
+                AsyncImage(url: url) { image in image.resizable().scaledToFit() } placeholder: {
+                    Image(systemName: "trophy.fill").foregroundStyle(FolioPalette.gold)
+                }.padding(5)
+            } else {
+                Image(systemName: "trophy.fill").font(.system(size: size * 0.42)).foregroundStyle(FolioPalette.gold)
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(FolioPalette.gold.opacity(0.25), lineWidth: 1))
+        .shadow(color: FolioPalette.gold.opacity(item.achieved == 1 ? 0.2 : 0), radius: 12)
+    }
+
+    @MainActor
+    private func loadAchievements() async {
+        isLoading = true
+        error = nil
+        do {
+            achievements = try await steam.fetchAchievements(appID: game.appid)
+            if selectedAchievement == nil { selectedAchievement = achievements.first(where: { $0.achieved == 1 }) ?? achievements.first }
+        } catch { error = error.localizedDescription }
+        isLoading = false
+        withAnimation(.spring(response: 0.62, dampingFraction: 0.58)) { appeared = true }
+    }
+}
+
+private struct SteamAchievementDetail: View {
+    let game: SteamGame
+    let achievement: SteamAchievement
+    @Environment(\.dismiss) private var dismiss
+
+    private var artworkURL: URL? {
+        let raw = achievement.achieved == 1 ? achievement.icon : (achievement.iconGray ?? achievement.icon)
+        return raw.flatMap(URL.init(string:))
+    }
+
+    var body: some View {
+        ZStack {
+            FolioPalette.bg.ignoresSafeArea()
+            RadialGradient(colors: [FolioPalette.gold.opacity(0.18), .clear], center: .top, startRadius: 5, endRadius: 300).ignoresSafeArea()
+            VStack(spacing: 15) {
+                HStack {
+                    Text("FOLIO · STEAM ARCHIVE").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.5).foregroundStyle(FolioPalette.gold)
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(FolioPalette.cream)
+                            .frame(width: 34, height: 34).background(FolioPalette.cardElevated, in: Circle())
+                    }.buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle().fill(FolioPalette.gold.opacity(0.10)).frame(width: 142, height: 142)
+                    Circle().stroke(FolioPalette.gold.opacity(0.5), lineWidth: 1).frame(width: 126, height: 126)
+                    if let artworkURL {
+                        AsyncImage(url: artworkURL) { image in image.resizable().scaledToFit() } placeholder: {
+                            Image(systemName: "trophy.fill").font(.system(size: 48)).foregroundStyle(FolioPalette.gold)
+                        }.frame(width: 104, height: 104).clipShape(RoundedRectangle(cornerRadius: 18))
+                    } else {
+                        Image(systemName: "trophy.fill").font(.system(size: 54)).foregroundStyle(FolioPalette.gold)
+                    }
+                }
+                .shadow(color: FolioPalette.gold.opacity(0.25), radius: 24)
+                Text(achievement.name ?? achievement.apiname).font(.system(size: 24, weight: .regular, design: .serif)).foregroundStyle(FolioPalette.cream).multilineTextAlignment(.center)
+                Text(achievement.description?.isEmpty == false ? achievement.description! : "No description was supplied by Steam for this achievement.")
+                    .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(FolioPalette.muted).multilineTextAlignment(.center)
+                HStack(spacing: 8) {
+                    Label(achievement.achieved == 1 ? "Unlocked" : "Locked", systemImage: achievement.achieved == 1 ? "checkmark.seal.fill" : "lock.fill")
+                    Text("·")
+                    Text(game.name).lineLimit(1)
+                }.font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.gold)
+                Text("STEAM API NAME  ·  \(achievement.apiname)").font(.system(size: 8, weight: .medium, design: .monospaced)).foregroundStyle(FolioPalette.muted).lineLimit(2)
+                Spacer(minLength: 0)
+            }.padding(22)
         }
     }
 }
