@@ -440,7 +440,7 @@ struct FolioLibraryExperience: View {
               let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         downloadingIDs.insert(item.id)
         defer { downloadingIDs.remove(item.id) }
-        let safeName = String(item.title.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.joined().prefix(42))
+        let safeName = String(item.title.lowercased().map { character in character.isLetter || character.isNumber ? String(character) : "-" }.joined().prefix(42))
         let destination = base.appendingPathComponent("Folio-\(safeName)-\(UUID().uuidString.prefix(6))")
         do {
             if let fileName = try await BookLookupService().download(item, to: destination),
