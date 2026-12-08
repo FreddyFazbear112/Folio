@@ -1,5 +1,5 @@
 name: Folio iPhone sideload build
-run-name: Folio iPhone build #${{ github.run_number }}
+run-name: Folio iPhone achievement build #${{ github.run_number }}
 
 on:
   push:
