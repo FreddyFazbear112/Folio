@@ -37,7 +37,12 @@ struct CommunityService {
 
     private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil, authenticated: Bool = false) async throws -> Data {
         guard let base = apiBaseURL else { throw URLError(.unsupportedURL) }
-        let url = base.appendingPathComponent(path)
+        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+            throw URLError(.unsupportedURL)
+        }
+        let rootPath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        components.path = "/" + [rootPath, path].filter { !$0.isEmpty }.joined(separator: "/")
+        guard let url = components.url else { throw URLError(.unsupportedURL) }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 20
@@ -75,7 +80,7 @@ struct CommunityService {
 
     func loadProfile(userID: String) async throws -> (name: String, bio: String, avatarURL: String?)? {
         if apiBaseURL != nil {
-            let data = try await request("v1/profiles/\(userID)")
+            let data = try await request("v1/me/profile", authenticated: true)
             let response = try JSONDecoder().decode(ProfileResponse.self, from: data)
             return (response.profile.name, response.profile.bio, response.profile.avatarURL)
         }
