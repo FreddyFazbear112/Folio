@@ -8,7 +8,7 @@
   E50000000000000000000002 /* Folio3DBookReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50000000000000000000001; };
   F60000000000000000000001 /* FolioExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioExtras.swift; sourceTree = "<group>"; };
   F60000000000000000000002 /* FolioExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001; };
-  D40000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+  D40000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Folio/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
   D40000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000001; };
   D40000000000000000000003 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
   D40000000000000000000004 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000003; };
