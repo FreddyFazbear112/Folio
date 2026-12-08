@@ -753,3 +753,56 @@ struct FolioStickerBookView: View {
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(gold.opacity(0.13), lineWidth: 1))
     }
 }
+
+
+struct FolioStatsScreen: View {
+    @EnvironmentObject private var library: LibraryStore
+    private var finished: Int { library.books.filter { $0.status == .finished }.count }
+    private var reading: Int { library.books.filter { $0.status == .reading }.count }
+    private var queued: Int { library.books.filter { $0.status == .toRead }.count }
+    private var pages: Int { library.books.reduce(0) { $0 + ($1.currentPage ?? 0) } }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("FOLIO / READING JOURNAL").font(.system(size: 9, weight: .bold)).tracking(2.4).foregroundStyle(FolioPalette.gold)
+                    Text("Your reading life").font(.system(size: 32, design: .serif)).foregroundStyle(FolioPalette.cream)
+                    Text("A little look at the stories you've collected.").font(.system(size: 13, design: .serif)).italic().foregroundStyle(FolioPalette.muted)
+                }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    stat("Books in your library", value: "\(library.books.count)", icon: "books.vertical.fill")
+                    stat("Books completed", value: "\(finished)", icon: "checkmark.seal.fill")
+                    stat("Currently reading", value: "\(reading)", icon: "book.pages")
+                    stat("On your TBR", value: "\(queued)", icon: "bookmark.fill")
+                    stat("Pages recorded", value: "\(pages)", icon: "text.book.closed.fill")
+                    stat("Favorite books", value: "\(library.favoriteBooks.count)", icon: "star.fill")
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Reading progress").font(.system(size: 20, design: .serif)).foregroundStyle(FolioPalette.cream)
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.white.opacity(0.08))
+                            Capsule().fill(FolioPalette.gold).frame(width: proxy.size.width * (library.books.isEmpty ? 0 : CGFloat(finished) / CGFloat(library.books.count)))
+                        }
+                    }.frame(height: 8)
+                    Text(library.books.isEmpty ? "Add your first book to begin." : "\(Int((Double(finished) / Double(library.books.count) * 100).rounded()))% of your library completed")
+                        .font(.system(size: 11)).foregroundStyle(FolioPalette.muted)
+                }
+                .padding(16).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .padding(18).padding(.bottom, 28)
+        }
+    }
+
+    private func stat(_ title: String, value: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 18)).foregroundStyle(FolioPalette.gold)
+            Text(value).font(.system(size: 27, design: .serif)).foregroundStyle(FolioPalette.cream)
+            Text(title).font(.system(size: 11)).foregroundStyle(FolioPalette.muted)
+        }
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+        .padding(14).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(FolioPalette.border, lineWidth: 1))
+    }
+}
