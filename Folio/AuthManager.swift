@@ -289,6 +289,8 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
 
     func restoreSession() async {
         guard profile == nil, let token = Self.readToken(), let base = apiBaseURL else { return }
+        isLoading = true
+        defer { isLoading = false }
         do {
             var request = URLRequest(url: base.appendingPathComponent("v1/steam/me"))
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
