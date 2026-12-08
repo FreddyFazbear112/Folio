@@ -1,5 +1,5 @@
 name: Folio iPhone sideload build
-run-name: Folio iPhone build — reader, Steam and stickers
+run-name: Folio iPhone build — 3D reader, Steam and sticker book
 
 on:
   push:
