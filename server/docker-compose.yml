@@ -21,6 +21,7 @@ services:
       DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@db:5432/folio
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
     ports:
       - "8080:8080"
     secrets:
