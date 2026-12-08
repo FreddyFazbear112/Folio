@@ -9,7 +9,20 @@ mkdir -p "$ASSETS/LibraryRoom.imageset" "$ASSETS/FolioEmblem.imageset" "$ASSETS/
 cp "$ROOT/Scripts/Assets/LibraryRoom.jpg" "$ASSETS/LibraryRoom.imageset/LibraryRoom.jpg"
 cp "$ROOT/Scripts/Assets/AppIcon.jpg" "$ASSETS/FolioEmblem.imageset/FolioEmblem.jpg"
 
-# App Store / iOS universal app icons must be an opaque 1024px PNG.
-sips -s format png -z 1024 1024 "$ROOT/Scripts/Assets/AppIcon.jpg" --out "$ASSETS/AppIcon.appiconset/AppIcon.png" >/dev/null
+# Rasterize the authored Folio emblem at the exact 1024px iOS app-icon size.
+swift - "$ROOT/Scripts/Assets/FolioAppIcon.svg" "$ASSETS/AppIcon.appiconset/AppIcon.png" <<'SWIFT'
+import AppKit
+import Foundation
 
-echo "Installed Folio's original library artwork and app icon."
+let input = URL(fileURLWithPath: CommandLine.arguments[1])
+let output = URL(fileURLWithPath: CommandLine.arguments[2])
+guard let image = NSImage(contentsOf: input),
+      let tiff = image.tiffRepresentation,
+      let bitmap = NSBitmapImageRep(data: tiff),
+      let png = bitmap.representation(using: .png, properties: [:]) else {
+    fatalError("Could not rasterize FolioAppIcon.svg")
+}
+try png.write(to: output)
+SWIFT
+
+echo "Installed Folio's library artwork and generated 1024px app icon."
