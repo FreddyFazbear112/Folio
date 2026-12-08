@@ -562,54 +562,46 @@ private struct SteamGameDetailView: View {
 
 private struct SteamConnectionSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var steamID: String
-    let onConnect: (String) -> Void
+    @State private var signingIn = false
+    @State private var errorMessage: String?
+    let isConnected: Bool
+    let onConnect: (String, String) -> Void
     let onDisconnect: () -> Void
     private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
     private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
-
-    init(initialSteamID: String, onConnect: @escaping (String) -> Void, onDisconnect: @escaping () -> Void) {
-        _steamID = State(initialValue: initialSteamID)
-        self.onConnect = onConnect
-        self.onDisconnect = onDisconnect
-    }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Color(red: 0.055, green: 0.048, blue: 0.043).ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Connect Steam").font(.system(size: 27, design: .serif)).foregroundStyle(ink)
-                        Text("Enter your public SteamID64. Folio retrieves your games and achievements through its secure server—no developer key needed.")
-                            .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.62))
-                        Text("STEAMID64").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(gold)
-                        TextField("7656119…", text: $steamID)
-                            .keyboardType(.numberPad).textInputAutocapitalization(.never)
-                            .padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-                        Text("Your Steam Game details must be public. Find your SteamID64 in your Steam profile URL or account details.")
-                            .font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.48)).lineSpacing(3)
-                        Button {
-                            onConnect(steamID.trimmingCharacters(in: .whitespacesAndNewlines))
-                            dismiss()
-                        } label: {
-                            Text("Connect & Sync Steam").font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.06))
-                                .frame(maxWidth: .infinity).frame(height: 46)
-                                .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(systemName: "gamecontroller.fill").font(.system(size: 30, weight: .light)).foregroundStyle(gold)
+                    Text(isConnected ? "Steam is connected" : "Connect Steam")
+                        .font(.system(size: 27, design: .serif)).foregroundStyle(ink)
+                    Text("Sign in on Steam's official website. Folio receives your verified Steam account and loads your owned games, playtime, achievements and Store details. Your Steam password is never shared with Folio.")
+                        .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.66))
+                    Button { Task { await beginSignIn() } } label: {
+                        HStack(spacing: 10) {
+                            if signingIn { ProgressView().tint(Color.black) }
+                            else { Image(systemName: "gamecontroller.fill").font(.system(size: 18, weight: .bold)) }
+                            Text(signingIn ? "Opening Steam…" : (isConnected ? "Reconnect with Steam" : "Sign in through Steam"))
                         }
-                        .disabled(!isValidSteamID)
-                        if !steamID.isEmpty {
-                            Button("Disconnect Steam", role: .destructive) {
-                                onDisconnect()
-                                dismiss()
-                            }
-                            .font(.system(size: 12, design: .serif))
-                            .frame(maxWidth: .infinity)
-                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.06))
+                        .frame(maxWidth: .infinity).frame(height: 50)
+                        .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
+                    }.disabled(signingIn)
+                    if let errorMessage {
+                        Text(errorMessage).font(.system(size: 11, design: .serif)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(22)
-                }
+                    if isConnected {
+                        Button("Disconnect Steam", role: .destructive) {
+                            onDisconnect()
+                            dismiss()
+                        }.font(.system(size: 12, design: .serif)).frame(maxWidth: .infinity)
+                    }
+                    Spacer(minLength: 0)
+                }.padding(24)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -620,11 +612,21 @@ private struct SteamConnectionSheet: View {
         .preferredColorScheme(.dark)
     }
 
-    private var isValidSteamID: Bool {
-        steamID.count == 17 && steamID.allSatisfy(\.isNumber)
+    @MainActor
+    private func beginSignIn() async {
+        signingIn = true
+        errorMessage = nil
+        defer { signingIn = false }
+        do {
+            let startURL = try SteamAPI.loginURL()
+            let result = try await SteamOpenIDLogin.shared.authenticate(startURL: startURL)
+            onConnect(result.steamID, result.token)
+            dismiss()
+        } catch {
+            if (error as? SteamAPIError) != .loginCancelled { errorMessage = error.localizedDescription }
+        }
     }
 }
-
 // MARK: - Sticker book
 
 struct FolioSticker: Identifiable {
