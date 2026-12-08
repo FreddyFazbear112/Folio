@@ -102,7 +102,7 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
     private var webSession: ASWebAuthenticationSession?
 
     private var apiBaseURL: URL? {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "FOLIO_API_BASE_URL") as? String ?? "https://folio-api.onrender.com"
+        let raw = Bundle.main.object(forInfoDictionaryKey: "FOLIO_API_BASE_URL") as? String ?? "https://folio-api-m99f.onrender.com"
         guard let url = URL(string: raw), url.scheme == "https" else { return nil }
         return url
     }
