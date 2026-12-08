@@ -199,7 +199,7 @@ app.put("/v1/me/profile", requireUser, async (req, res) => {
 // Steam OpenID: the browser goes to Steam itself. Folio never handles Steam passwords.
 const steamLoginStates = new Map();
 const steamSessionSecret = () => process.env.STEAM_SESSION_SECRET || "";
-const steamBaseURL = () => (process.env.PUBLIC_API_URL || "").replace(/\\/$/, "");
+const steamBaseURL = () => (process.env.PUBLIC_API_URL || "").replace(/\/$/, "");
 
 function signSteamSession(steamID) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
@@ -209,11 +209,11 @@ function signSteamSession(steamID) {
   return `${payload}.${signature}`;
 }
 function requireSteamUser(req, res, next) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const parts = token.split(".");
   if (!steamSessionSecret() || parts.length !== 4) return res.status(401).json({ error: "Sign in with Steam again." });
   const [steamID, expires, nonce, signature] = parts;
-  if (!/^\\d{17}$/.test(steamID) || !/^\\d+$/.test(expires) || Number(expires) < Math.floor(Date.now() / 1000)) {
+  if (!/^\d{17}$/.test(steamID) || !/^\d+$/.test(expires) || Number(expires) < Math.floor(Date.now() / 1000)) {
     return res.status(401).json({ error: "Your Steam session expired. Sign in again." });
   }
   const payload = `${steamID}.${expires}.${nonce}`;
@@ -248,7 +248,7 @@ app.get("/v1/steam/auth/callback", async (req, res) => {
   steamLoginStates.delete(state);
   if (!expiresAt || expiresAt < Date.now()) return res.status(400).send("Steam sign-in expired. Return to Folio and try again.");
   const claimedID = String(req.query["openid.claimed_id"] || "");
-  const match = claimedID.match(/^https?:\\/\\/steamcommunity\\.com\\/openid\\/id\\/(\\d{17})$/);
+  const match = claimedID.match(/^https?:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
   if (req.query["openid.mode"] !== "id_res" || !match) return res.status(401).send("Steam did not return a valid account.");
   try {
     const verification = new URLSearchParams();
@@ -263,7 +263,7 @@ app.get("/v1/steam/auth/callback", async (req, res) => {
       signal: AbortSignal.timeout(15000)
     });
     const body = await upstream.text();
-    if (!upstream.ok || !/\\bis_valid:true\\b/.test(body)) return res.status(401).send("Steam could not verify this login.");
+    if (!upstream.ok || !/\bis_valid:true\b/.test(body)) return res.status(401).send("Steam could not verify this login.");
     const steamID = match[1];
     const token = signSteamSession(steamID);
     res.set("Cache-Control", "no-store");
@@ -292,8 +292,26 @@ app.get("/v1/steam/games", requireSteamUser, async (req, res) => {
   }
 });
 
-app.get("/v1/steam/games/:appID/achievements", requireUser, async (req, res) => {
-  const steamID = String(req.query.steamID || "");
+app.get("/v1/steam/games/:appID/details", requireSteamUser, async (req, res) => {
+  const appID = String(req.params.appID || "");
+  if (!/^\d{1,10}$/.test(appID)) return res.status(400).json({ error: "Invalid Steam game." });
+  try {
+    const url = new URL("https://store.steampowered.com/api/appdetails/");
+    url.search = new URLSearchParams({ appids: appID, cc: "us", l: "en" });
+    const upstream = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!upstream.ok) return res.status(502).json({ error: "Steam Store details are temporarily unavailable." });
+    const payload = await upstream.json();
+    const entry = payload?.[appID];
+    if (!entry?.success || !entry?.data) return res.status(404).json({ error: "Steam Store details are unavailable for this game." });
+    res.set("Cache-Control", "public, max-age=3600");
+    res.json(entry.data);
+  } catch {
+    res.status(502).json({ error: "Couldn't load the Steam Store details." });
+  }
+});
+
+app.get("/v1/steam/games/:appID/achievements", requireSteamUser, async (req, res) => {
+  const steamID = req.steamID;
   const appID = String(req.params.appID || "");
   if (!/^\d{17}$/.test(steamID) || !/^\d{1,10}$/.test(appID)) {
     return res.status(400).json({ error: "Invalid Steam account or game." });
