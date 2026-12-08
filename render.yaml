@@ -23,3 +23,5 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: "*"
+      - key: STEAM_WEB_API_KEY
+        sync: false
