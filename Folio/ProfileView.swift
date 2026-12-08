@@ -1072,7 +1072,7 @@ private struct SteamAchievementsPage: View {
                                                 .offset(x: 8, y: 8)
                                         }
                                         .scaleEffect(revealDetails ? 0.86 : 1)
-                                        .offset(y: revealDetails ? -geometry.size.height * 0.105 : 0)
+                                        .offset(y: revealDetails ? -geometry.size.height * 0.07 : 0)
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -1098,7 +1098,7 @@ private struct SteamAchievementsPage: View {
                                     .allowsHitTesting(false)
                             }
                             .frame(maxWidth: .infinity)
-                            .frame(height: revealDetails ? 150 : min(geometry.size.height * 0.39, 310))
+                            .frame(height: revealDetails ? 270 : min(geometry.size.height * 0.39, 310))
                             .clipped()
                             .animation(.spring(response: 0.82, dampingFraction: 0.68), value: revealDetails)
                             .padding(.top, revealDetails ? 0 : 8)
