@@ -153,7 +153,7 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
         guard profile == nil, let token = Self.readToken(), let base = apiBaseURL else { return }
         do {
             var request = URLRequest(url: base.appendingPathComponent("v1/steam/me"))
-            request.setValue("Bearer \\(token)", forHTTPHeaderField: "Authorization")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.timeoutInterval = 15
             let (data, response) = try await URLSession.shared.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
@@ -201,8 +201,8 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
-            .flatMap(\\.windows)
-            .first(where: \\.isKeyWindow) ?? UIWindow()
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow) ?? UIWindow()
     }
 
     private static let keychainService = "com.folio.app.steam"
