@@ -28,7 +28,17 @@ Open `Folio.xcodeproj`, let Swift Package Manager resolve Firebase, Google Sign-
 
 The repository now includes `server/`, a self-hostable Node.js API with PostgreSQL storage. It provides public reading-room feed reads and authenticated endpoints for publishing posts, comments, likes, and reader profiles. Firebase Authentication is currently used only as the identity-token issuer for API requests; the data API and database are Folio-owned and can be hosted independently.
 
-The iOS client is integrated with the Folio API and selects it when `FOLIO_API_BASE_URL` is configured. A Render deployment blueprint is included in `render.yaml`. It provisions a web service and PostgreSQL database; set the private `FIREBASE_SERVICE_ACCOUNT_JSON` secret in Render using the service-account JSON contents. The first deployment still requires connecting this repository to your Render account and supplying that private credential. After deployment, set the iOS build setting `FOLIO_API_BASE_URL` to the generated HTTPS service URL and rebuild the app. Never put the service-account JSON in the iOS app or commit it to Git.
+The iOS client is integrated with the Folio API and uses it for the Steam library and achievements when `FOLIO_API_BASE_URL` is configured. A Render deployment blueprint is included in `render.yaml`; it provisions the Folio Node.js API and its PostgreSQL database. The API verifies Firebase ID tokens, keeps the Steam Web API key server-side, and proxies Steam library/achievement requests. End users do not need a Steam API key.
+
+### Deploy Folio's backend (one-time owner setup)
+
+1. Create/sign in to a Render account and choose **New → Blueprint**. Connect this repository and select the `work/folio-main-ui` branch, then deploy the `render.yaml` blueprint. Render creates `folio-api` and `folio-db`.
+2. In the `folio-api` service's Environment settings, set `FIREBASE_SERVICE_ACCOUNT_JSON` to the full JSON contents of a service account from the same Firebase project used by the iOS app. Set `STEAM_WEB_API_KEY` to the Steam Web API key from `https://steamcommunity.com/dev/apikey`. These are private server secrets; do not put either in the iOS app or commit them to Git.
+3. Wait for the service to deploy. Confirm `https://YOUR-FOLIO-API.onrender.com/healthz` returns `{"ok":true,"service":"folio-api"}`.
+4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and add a repository variable named `FOLIO_API_BASE_URL` with the service's HTTPS origin (for example `https://folio-api.onrender.com`, with no `/v1` suffix).
+5. Run the iOS workflow again. It injects that URL into the app's generated Info.plist at build time. The Games tab then calls the Folio backend; the Steam key never ships in the IPA.
+
+The initial cloud deployment cannot be completed automatically from a source-code commit: it must be authorized in your Render account and needs your Firebase service-account JSON and Steam API key. Never send those secrets in chat or commit them to Git. Render's free service/database availability and sleep/expiry limits are controlled by Render and may change.
 
 To run it yourself:
 
