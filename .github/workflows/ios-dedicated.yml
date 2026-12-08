@@ -1,0 +1,77 @@
+name: Folio Dedicated iPhone IPA
+run-name: Folio dedicated iPhone IPA #${{ github.run_number }}
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ios-dedicated.yml"
+      - "Folio/**"
+      - "Scripts/**"
+      - "Folio.xcodeproj/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Independent workflow and concurrency group; it does not depend on either
+# of the existing iOS build workflows.
+concurrency:
+  group: folio-dedicated-device-ipa-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Dedicated physical iPhone IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Folio
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Generate and install app icon and artwork
+        run: |
+          bash Scripts/InstallVisualAssets.sh
+          test -s Folio/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          sips -g pixelWidth -g pixelHeight Folio/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          python3 -m json.tool Folio/Assets.xcassets/AppIcon.appiconset/Contents.json >/dev/null
+
+      - name: Resolve dependencies
+        run: xcodebuild -resolvePackageDependencies -project Folio.xcodeproj -scheme Folio -derivedDataPath dedicated-build
+
+      - name: Build physical iPhone app
+        run: |
+          xcodebuild \
+            -project Folio.xcodeproj \
+            -scheme Folio \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath dedicated-build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="dedicated-build/Build/Products/Release-iphoneos/Folio.app"
+          test -d "$APP_PATH"
+          test -s "$APP_PATH/Assets.car"
+          mkdir -p ipa/Payload
+          ditto "$APP_PATH" ipa/Payload/Folio.app
+          (cd ipa && /usr/bin/zip -qry ../Folio-Dedicated-Unsigned.ipa Payload)
+          test -s Folio-Dedicated-Unsigned.ipa
+          file Folio-Dedicated-Unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Folio-Dedicated-Unsigned-IPA
+          path: Folio-Dedicated-Unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
