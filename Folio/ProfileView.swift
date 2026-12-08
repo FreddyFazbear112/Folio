@@ -1074,7 +1074,7 @@ private struct SteamAchievementsPage: View {
         return Group {
             if let raw, let url = URL(string: raw) {
                 AsyncImage(url: url) { phase in
-                    if let image = try? phase.get() { image.resizable().scaledToFit() }
+                    if case .success(let image) = phase { image.resizable().scaledToFit() }
                     else { Image(systemName: "trophy.fill").resizable().scaledToFit().foregroundStyle(FolioPalette.gold).padding(14) }
                 }
             } else {
