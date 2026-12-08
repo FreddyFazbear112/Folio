@@ -341,7 +341,9 @@ private struct SceneBookStage: UIViewRepresentable {
             backMaterial.isDoubleSided = false
             backMaterial.roughness.contents = 0.92
             let back = SCNNode(geometry: paperMesh(0, 0, material: backMaterial))
-            back.position.z = -0.002
+            // The reverse face is rotated around its own origin. Offset it by one
+            // page width so it stays exactly on top of the front leaf.
+            back.position = SCNVector3(1.49, 0, -0.002)
             back.eulerAngles.y = .pi
             back.castsShadow = true
             back.name = "reverse-sheet"
@@ -1041,7 +1043,7 @@ private struct SceneBookStage: UIViewRepresentable {
         root.addChildNode(fill)
 
         let camera = SCNCamera()
-        camera.fieldOfView = 34
+        camera.fieldOfView = 39
         camera.zNear = 0.1
         camera.zFar = 100
         camera.wantsHDR = true
@@ -1055,10 +1057,10 @@ private struct SceneBookStage: UIViewRepresentable {
         let cameraNode = SCNNode()
         cameraNode.camera = camera
         cameraNode.name = "folio-camera"
-        cameraNode.position = SCNVector3(0.04, 0.78, 9.25)
+        cameraNode.position = SCNVector3(0.04, 0.78, 10.1)
         cameraNode.look(at: SCNVector3(0, 0, 0))
         root.addChildNode(cameraNode)
-        cameraNode.runAction(.move(to: SCNVector3(0.04, 0.78, 8.4), duration: 0.95))
+        cameraNode.runAction(.move(to: SCNVector3(0.04, 0.78, 9.5), duration: 0.95))
         return scene
     }
 
