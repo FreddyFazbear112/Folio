@@ -89,9 +89,13 @@ enum SteamAPI {
     private static func request(_ path: String, steamID: String) async throws -> Data {
         guard let base = baseURL, let user = Auth.auth().currentUser else { throw SteamAPIError.invalidResponse }
         let token = try await user.getIDToken()
-        var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "steamID", value: steamID)]
-        guard let url = components?.url else { throw SteamAPIError.invalidURL }
+        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+            throw SteamAPIError.invalidURL
+        }
+        let rootPath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        components.path = "/" + [rootPath, path].filter { !$0.isEmpty }.joined(separator: "/")
+        components.queryItems = [URLQueryItem(name: "steamID", value: steamID)]
+        guard let url = components.url else { throw SteamAPIError.invalidURL }
         var request = URLRequest(url: url)
         request.timeoutInterval = 25
         request.setValue("application/json", forHTTPHeaderField: "Accept")
