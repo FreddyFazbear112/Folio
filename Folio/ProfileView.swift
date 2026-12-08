@@ -125,9 +125,11 @@ struct ProfileView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                          .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, 18)
                     .padding(.top, 16)
                     .padding(.bottom, 36)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
