@@ -71,7 +71,12 @@ struct CommunityView: View {
                             }.padding(10).background(FolioPalette.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 13))
                         }
                     }
-                }.padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 28)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
         }
         .task { await load("Fantasy") }
