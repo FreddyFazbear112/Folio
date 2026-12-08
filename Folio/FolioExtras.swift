@@ -448,16 +448,13 @@ private struct SteamGameDetailView: View {
 
 private struct SteamConnectionSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var apiKey: String
     @State private var steamID: String
-    @State private var showKey = false
-    let onConnect: (String, String) -> Void
+    let onConnect: (String) -> Void
     let onDisconnect: () -> Void
     private let ink = Color(red: 0.94, green: 0.90, blue: 0.82)
     private let gold = Color(red: 0.79, green: 0.62, blue: 0.39)
 
-    init(initialSteamID: String, onConnect: @escaping (String, String) -> Void, onDisconnect: @escaping () -> Void) {
-        _apiKey = State(initialValue: SteamCredentialStore.load() ?? "")
+    init(initialSteamID: String, onConnect: @escaping (String) -> Void, onDisconnect: @escaping () -> Void) {
         _steamID = State(initialValue: initialSteamID)
         self.onConnect = onConnect
         self.onDisconnect = onDisconnect
@@ -470,33 +467,25 @@ private struct SteamConnectionSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Connect Steam").font(.system(size: 27, design: .serif)).foregroundStyle(ink)
-                        Text("Folio uses Steam's read-only Web API to retrieve your owned games, playtime and unlocked achievements.")
+                        Text("Enter your public SteamID64. Folio retrieves your games and achievements through its secure server—no developer key needed.")
                             .font(.system(size: 13, design: .serif)).lineSpacing(4).foregroundStyle(ink.opacity(0.62))
-                        Text("STEAM WEB API KEY").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(gold)
-                        Group {
-                            if showKey { TextField("Paste your API key", text: $apiKey) }
-                            else { SecureField("Paste your API key", text: $apiKey) }
-                        }
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-                        Toggle("Show API key", isOn: $showKey).font(.system(size: 12, design: .serif)).tint(gold).foregroundStyle(ink)
                         Text("STEAMID64").font(.system(size: 8, weight: .bold)).tracking(1.5).foregroundStyle(gold)
                         TextField("7656119…", text: $steamID)
                             .keyboardType(.numberPad).textInputAutocapitalization(.never)
                             .padding(13).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
-                        Text("Create a key at steamcommunity.com/dev/apikey. Your Steam profile and Game details must be public for owned games and achievements to be visible.")
+                        Text("Your Steam Game details must be public. Find your SteamID64 in your Steam profile URL or account details.")
                             .font(.system(size: 10, design: .serif)).foregroundStyle(ink.opacity(0.48)).lineSpacing(3)
                         Button {
-                            onConnect(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), steamID.trimmingCharacters(in: .whitespacesAndNewlines))
+                            onConnect(steamID.trimmingCharacters(in: .whitespacesAndNewlines))
                             dismiss()
                         } label: {
-                            Text("Save & Sync Steam").font(.system(size: 13, weight: .semibold))
+                            Text("Connect & Sync Steam").font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Color(red: 0.12, green: 0.09, blue: 0.06))
                                 .frame(maxWidth: .infinity).frame(height: 46)
                                 .background(LinearGradient(colors: [Color(red: 0.96, green: 0.78, blue: 0.54), gold], startPoint: .leading, endPoint: .trailing), in: Capsule())
                         }
-                        .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !isValidSteamID)
-                        if !SteamCredentialStore.load().isNil {
+                        .disabled(!isValidSteamID)
+                        if !steamID.isEmpty {
                             Button("Disconnect Steam", role: .destructive) {
                                 onDisconnect()
                                 dismiss()
@@ -519,13 +508,6 @@ private struct SteamConnectionSheet: View {
 
     private var isValidSteamID: Bool {
         steamID.count == 17 && steamID.allSatisfy(\.isNumber)
-    }
-}
-
-private extension Optional {
-    var isNil: Bool {
-        if case .none = self { return true }
-        return false
     }
 }
 
