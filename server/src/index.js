@@ -180,4 +180,46 @@ app.put("/v1/me/profile", requireUser, async (req, res) => {
   } catch { res.status(500).json({ error: "Couldn't save your profile." }); }
 });
 
+
+app.get("/v1/steam/games", requireUser, async (req, res) => {
+  const steamID = String(req.query.steamID || "");
+  if (!/^\\d{17}$/.test(steamID)) return res.status(400).json({ error: "Enter a valid SteamID64." });
+  const key = process.env.STEAM_WEB_API_KEY;
+  if (!key) return res.status(503).json({ error: "Steam sync is not configured on the Folio server yet." });
+  try {
+    const url = new URL("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/");
+    url.search = new URLSearchParams({ key, steamid: steamID, include_appinfo: "1", include_played_free_games: "1", format: "json" });
+    const upstream = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!upstream.ok) return res.status(502).json({ error: "Steam couldn't return this library right now." });
+    const payload = await upstream.json();
+    if (!Array.isArray(payload?.response?.games)) return res.status(403).json({ error: "Your Steam Game details must be public to show your library." });
+    res.set("Cache-Control", "private, max-age=60");
+    res.json(payload);
+  } catch {
+    res.status(502).json({ error: "Couldn't reach Steam. Try syncing again." });
+  }
+});
+
+app.get("/v1/steam/games/:appID/achievements", requireUser, async (req, res) => {
+  const steamID = String(req.query.steamID || "");
+  const appID = String(req.params.appID || "");
+  if (!/^\\d{17}$/.test(steamID) || !/^\\d{1,10}$/.test(appID)) {
+    return res.status(400).json({ error: "Invalid Steam account or game." });
+  }
+  const key = process.env.STEAM_WEB_API_KEY;
+  if (!key) return res.status(503).json({ error: "Steam sync is not configured on the Folio server yet." });
+  try {
+    const url = new URL("https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/");
+    url.search = new URLSearchParams({ key, steamid: steamID, appid: appID, l: "english", format: "json" });
+    const upstream = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!upstream.ok) return res.status(502).json({ error: "Steam couldn't return achievements for this game." });
+    const payload = await upstream.json();
+    if (!payload?.playerstats?.success) return res.status(404).json({ error: "Steam doesn't expose achievement data for this game." });
+    res.set("Cache-Control", "private, max-age=60");
+    res.json(payload);
+  } catch {
+    res.status(502).json({ error: "Couldn't reach Steam. Try again." });
+  }
+});
+
 app.listen(port, "0.0.0.0", () => console.log(`Folio API listening on :${port}`));
