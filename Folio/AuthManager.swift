@@ -101,7 +101,9 @@ struct SteamGame: Decodable, Identifiable {
 
 struct SteamStoreGameDetails: Decodable {
     let name: String?
+    let type: String?
     let shortDescription: String?
+    let fullDescription: String?
     let headerImage: String?
     let background: String?
     let backgroundRaw: String?
@@ -109,16 +111,37 @@ struct SteamStoreGameDetails: Decodable {
     let developers: [String]?
     let publishers: [String]?
     let genres: [SteamStoreGenre]?
+    let categories: [SteamStoreCategory]?
+    let metacritic: SteamStoreMetacritic?
+    let platforms: SteamStorePlatforms?
+    let priceOverview: SteamStorePriceOverview?
+    let recommendations: SteamStoreRecommendations?
     let releaseDate: SteamStoreReleaseDate?
     let screenshots: [SteamStoreScreenshot]?
 
     var backgroundURL: URL? { URL(string: backgroundRaw ?? background ?? headerImage ?? "") }
+    var displayDescription: String? {
+        let source = fullDescription?.isEmpty == false ? fullDescription : shortDescription
+        guard let source else { return nil }
+        return source
+            .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     enum CodingKeys: String, CodingKey {
-        case name, website, developers, publishers, genres, screenshots, background
+        case name, type, website, developers, publishers, genres, categories, metacritic, platforms, recommendations, screenshots, background
         case shortDescription = "short_description"
+        case fullDescription = "detailed_description"
         case headerImage = "header_image"
         case backgroundRaw = "background_raw"
+        case priceOverview = "price_overview"
         case releaseDate = "release_date"
     }
 }
@@ -126,6 +149,30 @@ struct SteamStoreGenre: Decodable, Identifiable {
     let id: String
     let description: String
 }
+struct SteamStoreCategory: Decodable, Identifiable {
+    let id: Int
+    let description: String
+}
+struct SteamStoreMetacritic: Decodable {
+    let score: Int?
+    let url: String?
+}
+struct SteamStorePlatforms: Decodable {
+    let windows: Bool?
+    let mac: Bool?
+    let linux: Bool?
+}
+struct SteamStorePriceOverview: Decodable {
+    let currency: String?
+    let initial: Int?
+    let final: Int?
+    let discountPercent: Int?
+    enum CodingKeys: String, CodingKey {
+        case currency, initial, final
+        case discountPercent = "discount_percent"
+    }
+}
+struct SteamStoreRecommendations: Decodable { let total: Int? }
 struct SteamStoreReleaseDate: Decodable { let date: String? }
 struct SteamStoreScreenshot: Decodable, Identifiable {
     let id: Int
@@ -149,8 +196,13 @@ struct SteamAchievement: Decodable, Identifiable {
     let description: String?
     let icon: String?
     let iconGray: String?
+    let unlockTime: Int?
     var id: String { apiname }
-    enum CodingKeys: String, CodingKey { case apiname, achieved, name, description, icon; case iconGray = "icongray" }
+    enum CodingKeys: String, CodingKey {
+        case apiname, achieved, name, description, icon
+        case iconGray = "icongray"
+        case unlockTime = "unlocktime"
+    }
 }
 
 private struct SteamAchievementsResponse: Decodable {
