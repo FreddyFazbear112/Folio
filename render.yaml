@@ -25,3 +25,7 @@ services:
         value: "*"
       - key: STEAM_WEB_API_KEY
         sync: false
+      - key: STEAM_SESSION_SECRET
+        generateValue: true
+      - key: PUBLIC_API_URL
+        sync: false
