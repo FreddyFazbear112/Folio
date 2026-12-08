@@ -1056,6 +1056,10 @@ private struct SteamAchievementDetail: View {
                     Text("·")
                     Text(game.name).lineLimit(1)
                 }.font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.gold)
+                if let unlockTime = achievement.unlockTime, unlockTime > 0 {
+                    Text("UNLOCKED  ·  \(Date(timeIntervalSince1970: TimeInterval(unlockTime)).formatted(date: .abbreviated, time: .shortened))")
+                        .font(.system(size: 9, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.muted)
+                }
                 Text("STEAM API NAME  ·  \(achievement.apiname)").font(.system(size: 8, weight: .medium, design: .monospaced)).foregroundStyle(FolioPalette.muted).lineLimit(2)
                 Spacer(minLength: 0)
             }.padding(22)
