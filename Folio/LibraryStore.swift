@@ -15,6 +15,11 @@ final class LibraryStore: ObservableObject {
         } else {
             books = []
         }
+        // Backfill rewards for books that were already marked as finished
+        // before the sticker collection was introduced.
+        for book in books where book.status == .finished {
+            StickerBookStore.shared.award(for: book)
+        }
     }
 
     @discardableResult
