@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// Account services are intentionally paused while Folio is being completed
 /// as a local-first app. This lightweight model keeps the UI independent of
