@@ -17,6 +17,7 @@ enum FolioTab: Hashable { case home, library, discover, games, stickers, stats, 
 struct ContentView: View {
     @EnvironmentObject var library: LibraryStore
     @AppStorage("folio.hasWelcomed") private var hasWelcomed = false
+    @AppStorage("folio.hasCompletedOnboarding.v2") private var legacyHasWelcomed = false
 
     @State private var tab: FolioTab = .home
     @State private var selectedBook: Book?
@@ -58,6 +59,9 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear {
+            if legacyHasWelcomed { hasWelcomed = true }
+        }
         .sheet(item: $selectedBook) { book in
             BookPreview3D(book: book) { target in
                 selectedBook = nil
