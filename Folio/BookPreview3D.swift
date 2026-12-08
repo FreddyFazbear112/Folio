@@ -10,6 +10,7 @@ struct BookPreview3D: View {
     @State private var allow3DRotate = true
     @State private var coverUIImage: UIImage?
     @State private var detailTab = 0
+    @State private var previewAppeared = false
 
     private var liveBook: Book {
         library.books.first(where: { $0.id == book.id }) ?? book
@@ -61,6 +62,9 @@ struct BookPreview3D: View {
                         allowDrag: allow3DRotate
                     )
                     .frame(height: 300)
+                    .opacity(previewAppeared ? 1 : 0)
+                    .scaleEffect(previewAppeared ? 1 : 0.88)
+                    .rotation3DEffect(.degrees(previewAppeared ? 0 : -7), axis: (x: 0.1, y: 1, z: 0))
 
                     Button { allow3DRotate.toggle() } label: {
                         VStack(spacing: 4) {
@@ -170,6 +174,11 @@ struct BookPreview3D: View {
                 .padding(.bottom, 26)
             }
         }
+        .onAppear {
+            withAnimation(.spring(response: 0.72, dampingFraction: 0.78).delay(0.08)) {
+                previewAppeared = true
+            }
+        }
         .task {
             if let str = liveBook.coverURL,
                let url = URL(string: str),
@@ -241,7 +250,9 @@ private struct HardcoverStageView: UIViewRepresentable {
         let node = SCNNode(geometry: box)
         node.name = "hardcover"
         node.eulerAngles = SCNVector3(-0.08, 0.42, 0.03)
+        node.scale = SCNVector3(0.82, 0.82, 0.82)
         scene.rootNode.addChildNode(node)
+        node.runAction(.scale(to: 1.0, duration: 0.62))
 
         let light = SCNNode()
         light.light = SCNLight()
