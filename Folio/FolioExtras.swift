@@ -1,5 +1,5 @@
 import SwiftUI
-import Security
+import FirebaseAuth
 
 // MARK: - Steam models and API
 
@@ -81,101 +81,46 @@ enum SteamAPIError: LocalizedError {
 }
 
 enum SteamAPI {
-    static func ownedGames(apiKey: String, steamID: String) async throws -> [SteamOwnedGame] {
-        let data = try await request(
-            path: "IPlayerService/GetOwnedGames/v1/",
-            items: [
-                URLQueryItem(name: "key", value: apiKey),
-                URLQueryItem(name: "steamid", value: steamID),
-                URLQueryItem(name: "include_appinfo", value: "1"),
-                URLQueryItem(name: "include_played_free_games", value: "1"),
-                URLQueryItem(name: "format", value: "json")
-            ]
-        )
-        let envelope = try JSONDecoder().decode(SteamOwnedGamesEnvelope.self, from: data)
-        guard let games = envelope.response.games else {
-            throw SteamAPIError.privateProfile
+    private static var baseURL: URL? {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "FOLIO_API_BASE_URL") as? String,
+              let url = URL(string: raw), url.scheme == "https" else { return nil }
+        return url
+    }
+    private static func request(_ path: String, steamID: String) async throws -> Data {
+        guard let base = baseURL, let user = Auth.auth().currentUser else { throw SteamAPIError.invalidResponse }
+        let token = try await user.getIDToken()
+        var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "steamID", value: steamID)]
+        guard let url = components?.url else { throw SteamAPIError.invalidURL }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw SteamAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 403 { throw SteamAPIError.privateProfile }
+            throw SteamAPIError.http(http.statusCode)
         }
+        return data
+    }
+    static func ownedGames(steamID: String) async throws -> [SteamOwnedGame] {
+        let data = try await request("v1/steam/games", steamID: steamID)
+        let envelope = try JSONDecoder().decode(SteamOwnedGamesEnvelope.self, from: data)
+        guard let games = envelope.response.games else { throw SteamAPIError.privateProfile }
         return games.sorted {
             if $0.playtimeForever == $1.playtimeForever { return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             return $0.playtimeForever > $1.playtimeForever
         }
     }
-
-    static func achievements(apiKey: String, steamID: String, appID: Int) async throws -> [SteamAchievement] {
-        let data = try await request(
-            path: "ISteamUserStats/GetPlayerAchievements/v1/",
-            items: [
-                URLQueryItem(name: "key", value: apiKey),
-                URLQueryItem(name: "steamid", value: steamID),
-                URLQueryItem(name: "appid", value: String(appID)),
-                URLQueryItem(name: "l", value: "english"),
-                URLQueryItem(name: "format", value: "json")
-            ]
-        )
+    static func achievements(steamID: String, appID: Int) async throws -> [SteamAchievement] {
+        let data = try await request("v1/steam/games/\(appID)/achievements", steamID: steamID)
         let envelope = try JSONDecoder().decode(SteamAchievementsEnvelope.self, from: data)
         guard envelope.playerstats.success else { throw SteamAPIError.noAchievements }
         return (envelope.playerstats.achievements ?? []).sorted {
             if $0.isUnlocked != $1.isUnlocked { return $0.isUnlocked && !$1.isUnlocked }
             return ($0.name ?? $0.apiName).localizedCaseInsensitiveCompare($1.name ?? $1.apiName) == .orderedAscending
         }
-    }
-
-    private static func request(path: String, items: [URLQueryItem]) async throws -> Data {
-        var components = URLComponents(string: "https://api.steampowered.com/\(path)")
-        components?.queryItems = items
-        guard let url = components?.url else { throw SteamAPIError.invalidURL }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 25
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw SteamAPIError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else { throw SteamAPIError.http(http.statusCode) }
-        return data
-    }
-}
-
-// MARK: - Secure Steam credentials
-
-enum SteamCredentialStore {
-    private static let service = "com.folio.app.steam"
-    private static let account = "web-api-key"
-
-    static func save(apiKey: String) throws {
-        let data = Data(apiKey.utf8)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        SecItemDelete(query as CFDictionary)
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-    }
-
-    static func load() -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    static func remove() {
-        SecItemDelete([
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ] as CFDictionary)
     }
 }
 
