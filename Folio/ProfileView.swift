@@ -924,31 +924,32 @@ private struct SteamAchievementsPage: View {
         } label: {
             VStack(spacing: 5) {
                 ZStack {
-                    Circle().fill(isUnlocked ? FolioPalette.gold.opacity(0.14) : Color.white.opacity(0.035)).frame(width: 76, height: 76)
-                    Circle().stroke(FolioPalette.gold.opacity(isUnlocked ? 0.38 : 0.10), lineWidth: 1).frame(width: 70, height: 70)
-                    Image(systemName: "trophy.fill")
+                    RoundedRectangle(cornerRadius: 17)
+                        .fill(LinearGradient(colors: [FolioPalette.cardElevated, FolioPalette.walnut.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 88, height: 88)
+                    RoundedRectangle(cornerRadius: 17)
+                        .stroke(FolioPalette.gold.opacity(isUnlocked ? 0.48 : 0.14), lineWidth: 1)
+                        .frame(width: 88, height: 88)
+                    Circle().fill(isUnlocked ? FolioPalette.gold.opacity(0.13) : Color.black.opacity(0.18))
+                        .frame(width: 68, height: 68)
+                    achievementIcon(item, size: 59)
                         .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
-                        .font(.system(size: 43, weight: .medium))
-                        .foregroundStyle(isUnlocked ? LinearGradient(colors: [Color(red: 1, green: 0.91, blue: 0.60), FolioPalette.gold, Color(red: 0.52, green: 0.32, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing) : LinearGradient(colors: [Color.gray.opacity(0.55), Color.gray.opacity(0.22)], startPoint: .top, endPoint: .bottom))
-                        .shadow(color: isUnlocked ? FolioPalette.gold.opacity(0.65) : .clear, radius: 10, y: 3)
-                    if let raw = (isUnlocked ? item.icon : (item.iconGray ?? item.icon)), let url = URL(string: raw) {
-                        AsyncImage(url: url) { image in image.resizable().scaledToFill() }
-                            placeholder: { Circle().fill(FolioPalette.cardElevated) }
-                            .frame(width: 27, height: 27).clipShape(RoundedRectangle(cornerRadius: 7))
-                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(FolioPalette.cream.opacity(0.85), lineWidth: 1))
-                            .offset(y: -5)
-                    }
-                    Image(systemName: isUnlocked ? "sparkle" : "lock.fill")
-                        .font(.system(size: 10, weight: .black)).foregroundStyle(.white)
-                        .padding(5).background(FolioPalette.bg.opacity(0.9), in: Circle()).offset(x: 27, y: 25)
+                        .shadow(color: isUnlocked ? FolioPalette.gold.opacity(0.42) : .clear, radius: 11, y: 3)
+                    Image(systemName: isUnlocked ? "checkmark.seal.fill" : "lock.fill")
+                        .font(.system(size: 11, weight: .black)).foregroundStyle(.white)
+                        .padding(5).background(FolioPalette.bg.opacity(0.94), in: Circle())
+                        .overlay(Circle().stroke(FolioPalette.gold.opacity(0.4), lineWidth: 0.7))
+                        .offset(x: 34, y: 34)
                 }
                 .scaleEffect(appeared ? 1 : 0.45)
                 .rotation3DEffect(.degrees(appeared ? 0 : 35), axis: (x: 1, y: 0, z: 0))
                 .animation(.spring(response: 0.48, dampingFraction: 0.56).delay(Double(min(index, 20)) * 0.025), value: appeared)
-                Text(item.name ?? item.apiname).font(.system(size: 9, weight: .bold, design: .rounded))
+                Text(item.name ?? item.apiname)
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(FolioPalette.cream).lineLimit(2).multilineTextAlignment(.center).frame(height: 25)
                 Rectangle().fill(LinearGradient(colors: [Color.clear, FolioPalette.gold.opacity(isUnlocked ? 0.8 : 0.2), Color.clear], startPoint: .leading, endPoint: .trailing)).frame(height: 2)
-                RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [Color(red: 0.38, green: 0.23, blue: 0.13), Color(red: 0.17, green: 0.10, blue: 0.07), Color(red: 0.38, green: 0.23, blue: 0.13)], startPoint: .top, endPoint: .bottom))
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(LinearGradient(colors: [Color(red: 0.38, green: 0.23, blue: 0.13), Color(red: 0.17, green: 0.10, blue: 0.07), Color(red: 0.38, green: 0.23, blue: 0.13)], startPoint: .top, endPoint: .bottom))
                     .frame(height: 8).shadow(color: .black.opacity(0.45), radius: 5, y: 5)
             }
             .padding(.horizontal, 3).contentShape(Rectangle())
@@ -986,13 +987,11 @@ private struct SteamAchievementsPage: View {
                                 Circle().stroke(FolioPalette.gold.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [3, 8])).frame(width: 190, height: 190)
                                     .rotationEffect(.degrees(revealDetails ? 110 : 0))
                                     .animation(.linear(duration: 16).repeatForever(autoreverses: false), value: revealDetails)
-                                Image(systemName: "trophy.fill")
+                                achievementIcon(item, size: 132)
                                     .matchedGeometryEffect(id: "selected-trophy-\(item.id)", in: trophyMotion)
-                                    .font(.system(size: 78, weight: .medium))
-                                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.94, blue: 0.72), FolioPalette.gold, Color(red: 0.45, green: 0.27, blue: 0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .shadow(color: FolioPalette.gold.opacity(0.75), radius: 24, y: 7)
+                                    .shadow(color: FolioPalette.gold.opacity(item.achieved == 1 ? 0.72 : 0.18), radius: 25, y: 8)
                                     .offset(y: revealDetails ? -geometry.size.height * 0.24 : 0)
-                                    .scaleEffect(revealDetails ? 0.76 : 1)
+                                    .scaleEffect(revealDetails ? 0.82 : 1)
                                     .animation(.spring(response: 0.78, dampingFraction: 0.62), value: revealDetails)
                                 Image(systemName: "sparkles").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
                                     .offset(x: 59, y: -51).opacity(revealDetails ? 0 : 1)
@@ -1113,6 +1112,30 @@ private struct SteamAchievementsPage: View {
             return "Accessible"
         }()
         return VStack(alignment: .leading, spacing: 13) {
+            if let profile = steam.profile {
+                HStack(spacing: 11) {
+                    if let raw = profile.avatarfull, let url = URL(string: raw) {
+                        AsyncImage(url: url) { image in image.resizable().scaledToFill() }
+                            placeholder: { Circle().fill(FolioPalette.cardElevated) }
+                            .frame(width: 38, height: 38).clipShape(Circle())
+                    } else {
+                        Image(systemName: "person.crop.circle.fill").font(.system(size: 34)).foregroundStyle(FolioPalette.gold)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(profile.personaname).font(.system(size: 13, weight: .semibold, design: .serif)).foregroundStyle(FolioPalette.cream)
+                        Text("THIS IS THE STEAM ACCOUNT THIS PROGRESS BELONGS TO").font(.system(size: 7, weight: .bold, design: .rounded)).tracking(0.5).foregroundStyle(FolioPalette.muted)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(11).background(FolioPalette.cardElevated, in: RoundedRectangle(cornerRadius: 13))
+            }
+            if item.achieved == 1, let timestamp = item.unlockTime, timestamp > 0 {
+                HStack(spacing: 8) {
+                    Image(systemName: "calendar.badge.checkmark").foregroundStyle(FolioPalette.gold)
+                    Text("Unlocked " + Date(timeIntervalSince1970: TimeInterval(timestamp)).formatted(date: .abbreviated, time: .shortened))
+                        .font(.system(size: 10, design: .serif)).foregroundStyle(FolioPalette.cream)
+                }
+            }
             Text("ACHIEVEMENT INTELLIGENCE").font(.system(size: 8, weight: .black, design: .rounded)).tracking(1.4).foregroundStyle(FolioPalette.gold)
             HStack(spacing: 9) {
                 achievementMetric(icon: item.achieved == 1 ? "checkmark.seal.fill" : "lock.fill",
