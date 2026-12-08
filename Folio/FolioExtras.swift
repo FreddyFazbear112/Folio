@@ -311,7 +311,7 @@ struct FolioGamesView: View {
                         .background(.white.opacity(0.08), in: Circle())
                 }
             }
-            Text("Your games,\\nyour achievements.")
+            Text("Your games,\nyour achievements.")
                 .font(.system(size: 32, design: .serif))
                 .tracking(-0.7)
                 .foregroundStyle(ink)
