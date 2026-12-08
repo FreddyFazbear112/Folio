@@ -19,8 +19,6 @@ services:
         fromDatabase:
           name: folio-db
           property: connectionString
-      - key: FIREBASE_SERVICE_ACCOUNT_JSON
-        sync: false
       - key: STEAM_API_KEY
         sync: false
       - key: STEAM_SESSION_SECRET
