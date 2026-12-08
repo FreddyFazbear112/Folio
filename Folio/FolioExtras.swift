@@ -232,6 +232,15 @@ struct FolioGamesView: View {
                                             .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                             .foregroundStyle(gold)
                                     }
+                                    HStack(spacing: 9) {
+                                        Image(systemName: "magnifyingglass").foregroundStyle(ink.opacity(0.42))
+                                        TextField("Search your Steam library", text: $searchText)
+                                            .font(.system(size: 12, design: .serif))
+                                            .foregroundStyle(ink)
+                                            .textInputAutocapitalization(.never)
+                                    }
+                                    .padding(12)
+                                    .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
                                     ForEach(filteredGames) { game in
                                         Button { selectedGame = game } label: {
                                             SteamGameRow(game: game)
