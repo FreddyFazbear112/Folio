@@ -5,6 +5,7 @@ import GoogleSignIn
 import UIKit
 import AuthenticationServices
 import Security
+import WebKit
 
 @MainActor
 final class AuthManager: ObservableObject {
@@ -209,6 +210,15 @@ private struct SteamAchievementsResponse: Decodable {
     let achievements: [SteamAchievement]
 }
 
+private struct SteamGlobalAchievement: Decodable {
+    let name: String
+    let percent: Double
+}
+private struct SteamGlobalAchievementEnvelope: Decodable {
+    struct Payload: Decodable { let achievements: [SteamGlobalAchievement] }
+    let achievementpercentages: Payload
+}
+
 enum SteamAPIError: LocalizedError {
     case notConnected, requestFailed
     var errorDescription: String? {
@@ -368,6 +378,18 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
         }
         return (try JSONDecoder().decode(SteamAchievementsResponse.self, from: data).achievements)
             .sorted { $0.achieved > $1.achieved }
+    }
+
+    func fetchGlobalAchievementPercentages(appID: Int) async throws -> [String: Double] {
+        var components = URLComponents(string: "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/")!
+        components.queryItems = [URLQueryItem(name: "gameid", value: String(appID))]
+        guard let url = components.url else { throw SteamAPIError.requestFailed }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw SteamAPIError.requestFailed }
+        let decoded = try JSONDecoder().decode(SteamGlobalAchievementEnvelope.self, from: data)
+        return Dictionary(uniqueKeysWithValues: decoded.achievementpercentages.achievements.map { ($0.name, $0.percent) })
     }
 
     private func exchange(ticket: String) async {
