@@ -1,6 +1,4 @@
 import SwiftUI
-import FirebaseCore
-import GoogleSignIn
 
 @main
 struct FolioApp: App {
@@ -14,8 +12,13 @@ struct FolioApp: App {
                 .environmentObject(auth)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
-                    GIDSignIn.sharedInstance.handle(url)
+                    // Reserved for Folio's non-Firebase integrations (e.g. Steam).
+                    NotificationCenter.default.post(name: .folioIncomingURL, object: url)
                 }
         }
     }
+}
+
+extension Notification.Name {
+    static let folioIncomingURL = Notification.Name("folio.incomingURL")
 }
