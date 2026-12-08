@@ -175,10 +175,34 @@ router.get("/achievements/:appid", requireSteam, async (req, res) => {
     url.searchParams.set("key", key);
     url.searchParams.set("steamid", req.steamID);
     url.searchParams.set("appid", appid);
-    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error("Steam's achievement service is temporarily unavailable.");
-    const json = await response.json();
-    res.json(json?.playerstats || { achievements: [] });
+    const schemaURL = new URL("https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/");
+    schemaURL.searchParams.set("key", key);
+    schemaURL.searchParams.set("appid", appid);
+    const [playerResponse, schemaResponse] = await Promise.all([
+      fetch(url, { signal: AbortSignal.timeout(15000) }),
+      fetch(schemaURL, { signal: AbortSignal.timeout(15000) })
+    ]);
+    if (!playerResponse.ok) throw new Error("Steam's achievement service is temporarily unavailable.");
+    const playerJSON = await playerResponse.json();
+    const playerStats = playerJSON?.playerstats || {};
+    let schemaByName = new Map();
+    if (schemaResponse.ok) {
+      const schemaJSON = await schemaResponse.json();
+      const definitions = schemaJSON?.game?.availableGameStats?.achievements || [];
+      schemaByName = new Map(definitions.map(item => [item.name, item]));
+    }
+    const achievements = (playerStats.achievements || []).map(item => {
+      const definition = schemaByName.get(item.apiname) || {};
+      return {
+        ...item,
+        name: definition.displayName || item.name || item.apiname,
+        description: definition.description || item.description || "",
+        icon: definition.icon || item.icon || null,
+        icongray: definition.icongray || item.icongray || null,
+        hidden: definition.hidden ?? false
+      };
+    });
+    res.json({ ...playerStats, achievements });
   } catch (error) {
     res.status(502).json({ error: error.message || "Couldn't load game achievements." });
   }
