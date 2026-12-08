@@ -12,14 +12,24 @@ final class AuthManager: ObservableObject {
     private var listener: AuthStateDidChangeListenerHandle?
 
     init() {
-        let configPath = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist")
-        let config = configPath.flatMap { NSDictionary(contentsOfFile: $0) as? [String: Any] }
-        let requiredKeys = ["API_KEY", "GOOGLE_APP_ID", "CLIENT_ID", "PROJECT_ID"]
-        let hasValidFirebaseConfig = requiredKeys.allSatisfy {
-            guard let value = config?[$0] as? String else { return false }
-            return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard let configPath = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+              let config = NSDictionary(contentsOfFile: configPath) as? [String: Any] else {
+            errorMessage = "Folio could not find GoogleService-Info.plist inside the installed app. This build cannot connect to Firebase."
+            return
         }
-        guard hasValidFirebaseConfig else { return }
+        let requiredKeys = ["API_KEY", "GOOGLE_APP_ID", "CLIENT_ID", "REVERSED_CLIENT_ID", "PROJECT_ID", "BUNDLE_ID"]
+        let missingKeys = requiredKeys.filter {
+            guard let value = config[$0] as? String else { return true }
+            return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        guard missingKeys.isEmpty else {
+            errorMessage = "Folio's Firebase configuration is incomplete (missing \(missingKeys.joined(separator: ", "))). Rebuild with the correct GoogleService-Info.plist."
+            return
+        }
+        guard (config["BUNDLE_ID"] as? String) == Bundle.main.bundleIdentifier else {
+            errorMessage = "This Firebase plist belongs to a different iOS bundle ID. Folio needs com.folio.app."
+            return
+        }
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
         isConfigured = true
         user = Auth.auth().currentUser
@@ -31,7 +41,9 @@ final class AuthManager: ObservableObject {
     func signInWithGoogle() {
         errorMessage = nil
         guard isConfigured else {
-            errorMessage = "Google sign-in needs your Firebase GoogleService-Info.plist. Add it to the Folio app target, then try again."
+            if errorMessage == nil {
+                errorMessage = "Firebase is not configured in this Folio build. The GoogleService-Info.plist must be bundled with the app."
+            }
             return
         }
         guard let clientID = FirebaseApp.app()?.options.clientID else {
