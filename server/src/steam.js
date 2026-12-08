@@ -165,6 +165,27 @@ router.get("/library", requireSteam, async (req, res) => {
   }
 });
 
+router.get("/global-achievements/:appid", async (req, res) => {
+  try {
+    const appid = String(req.params.appid || "");
+    if (!/^\\d{1,10}$/.test(appid)) return res.status(400).json({ error: "Invalid Steam app ID." });
+    const url = new URL("https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/");
+    url.searchParams.set("gameid", appid);
+    const response = await fetch(url, {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error("Steam's global achievement statistics are temporarily unavailable.");
+    const payload = await response.json();
+    const achievements = payload?.achievementpercentages?.achievements;
+    if (!Array.isArray(achievements)) throw new Error("Steam returned an invalid global achievement response.");
+    res.set("Cache-Control", "public, max-age=900, stale-while-revalidate=3600");
+    res.json({ achievementpercentages: { achievements } });
+  } catch (error) {
+    res.status(502).json({ error: error.message || "Couldn't load global achievement statistics." });
+  }
+});
+
 router.get("/achievements/:appid", requireSteam, async (req, res) => {
   try {
     const key = process.env.STEAM_API_KEY;
