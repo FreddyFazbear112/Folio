@@ -43,19 +43,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Folio
+          COOKIE="$(mktemp)"
+          DOWNLOAD="$(mktemp)"
+          trap 'rm -f "$COOKIE" "$DOWNLOAD"' EXIT
+
           if [ -n "$FIREBASE_CONFIG_B64" ]; then
-            printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > Folio/GoogleService-Info.plist
+            printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > "$DOWNLOAD"
           else
-            # The user shared this Firebase plist through a public-view Google Drive link.
-            # Download it only into the ephemeral runner workspace; never commit or log it.
+            # Fetch the user's publicly shared XML property-list file into the ephemeral runner.
             FILE_ID="1nuRVnOz6owbAEXv03JCJG1BJh-QCwFGC"
-            COOKIE="$(mktemp)"
-            DOWNLOAD="$(mktemp)"
-            # Drive's usercontent endpoint is more reliable for direct public-file downloads.
             if ! curl --retry 3 --retry-all-errors -fsSL \
               "https://drive.usercontent.google.com/download?id=$FILE_ID&export=download&confirm=t" \
               -o "$DOWNLOAD"; then
-              # Fall back to the older confirmation-cookie flow.
               PAGE="$(curl --retry 3 --retry-all-errors -fsSL -c "$COOKIE" "https://drive.google.com/uc?export=download&id=$FILE_ID")"
               CONFIRM="$(printf '%s' "$PAGE" | grep -oE 'confirm=[^&"]+' | head -n 1 | cut -d= -f2 || true)"
               if [ -n "$CONFIRM" ]; then
@@ -66,18 +65,23 @@ jobs:
                   "https://drive.google.com/uc?export=download&id=$FILE_ID" -o "$DOWNLOAD"
               fi
             fi
-            if plutil -lint "$DOWNLOAD" >/dev/null 2>&1; then
-              cp "$DOWNLOAD" Folio/GoogleService-Info.plist
-              echo "Firebase configuration downloaded and validated from the shared Drive file."
-            else
-              echo "::error::Google Drive did not return a valid GoogleService-Info.plist. Use the FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 GitHub Actions secret instead."
-              exit 1
-            fi
-            rm -f "$COOKIE" "$DOWNLOAD"
           fi
-          plutil -lint Folio/GoogleService-Info.plist
-          echo "Firebase configuration ready."
 
+          # A Google Drive preview/error page can be HTTP 200 too. Require an XML plist
+          # root element first, then let Apple's property-list parser validate the syntax.
+          if ! grep -Eq '<plist([[:space:]>])' "$DOWNLOAD"; then
+            echo "::error::Downloaded Firebase file is not an XML property list (it may be a Google Drive HTML preview page)."
+            exit 1
+          fi
+          if ! plutil -lint "$DOWNLOAD"; then
+            echo "::error::Firebase XML was detected, but it is not a valid Apple property list."
+            exit 1
+          fi
+
+          cp "$DOWNLOAD" Folio/GoogleService-Info.plist
+          plutil -lint Folio/GoogleService-Info.plist
+          echo "Firebase XML property list validated and ready."
+          
       - name: Build for physical iPhone (unsigned)
         run: |
           xcodebuild \
