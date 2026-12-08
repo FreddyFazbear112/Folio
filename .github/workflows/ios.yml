@@ -122,8 +122,11 @@ jobs:
           client_id = config.get("CLIENT_ID")
           reversed_id = config.get("REVERSED_CLIENT_ID")
           project_id = config.get("PROJECT_ID")
-          if not all(isinstance(value, str) and value.strip() for value in (client_id, reversed_id, project_id)):
-              raise SystemExit("Firebase plist is missing CLIENT_ID, REVERSED_CLIENT_ID or PROJECT_ID.")
+          bundle_id = config.get("BUNDLE_ID")
+          if not all(isinstance(value, str) and value.strip() for value in (client_id, reversed_id, project_id, bundle_id)):
+              raise SystemExit("Firebase plist is missing CLIENT_ID, REVERSED_CLIENT_ID, PROJECT_ID or BUNDLE_ID.")
+          if bundle_id != "com.folio.app":
+              raise SystemExit("Firebase plist BUNDLE_ID must match com.folio.app.")
           with open(info_path, "rb") as stream:
               info = plistlib.load(stream)
           url_types = info.get("CFBundleURLTypes", [])
