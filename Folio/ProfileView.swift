@@ -1093,7 +1093,8 @@ private struct SteamAchievementsPage: View {
                                     .stroke(.white.opacity(0.75), lineWidth: 2)
                                     .frame(width: 176, height: 176)
                                     .scaleEffect(impactFlash ? 1.75 : 0.48)
-                                    .opacity(impactFlash ? 0 : 0)
+                                    .opacity(impactFlash ? 0.92 : 0)
+                                    .animation(.easeOut(duration: 0.42), value: impactFlash)
                                     .allowsHitTesting(false)
                             }
                             .frame(maxWidth: .infinity)
@@ -1195,6 +1196,42 @@ private struct SteamAchievementsPage: View {
                 }
             }
         }
+    }
+
+    private func achievementIcon(_ item: SteamAchievement, size: CGFloat) -> some View {
+        let raw = item.achieved == 1 ? item.icon : (item.iconGray ?? item.icon)
+        let secureURL: URL? = {
+            guard let raw, var components = URLComponents(string: raw) else { return nil }
+            if components.scheme?.lowercased() == "http" { components.scheme = "https" }
+            return components.url
+        }()
+        return Group {
+            if let url = secureURL {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeInOut(duration: 0.2))) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().interpolation(.high).scaledToFit()
+                    case .failure:
+                        Image(systemName: "trophy.fill").resizable().scaledToFit()
+                            .foregroundStyle(FolioPalette.gold.opacity(0.82)).padding(size * 0.18)
+                    case .empty:
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12).fill(FolioPalette.cardElevated)
+                            ProgressView().tint(FolioPalette.gold).scaleEffect(0.8)
+                        }
+                    @unknown default:
+                        Image(systemName: "trophy.fill").resizable().scaledToFit()
+                            .foregroundStyle(FolioPalette.gold).padding(size * 0.18)
+                    }
+                }
+            } else {
+                Image(systemName: "trophy.fill").resizable().scaledToFit()
+                    .foregroundStyle(FolioPalette.gold).padding(size * 0.18)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(FolioPalette.cardElevated.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func achievementStats(_ item: SteamAchievement) -> some View {
