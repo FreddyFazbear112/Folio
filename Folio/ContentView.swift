@@ -41,7 +41,7 @@ private struct FolioTabs: View {
                 selectBook: { selectedBook = $0 },
                 addBook: { showingAddBook = true },
                 openLibrary: { selectedTab = 1 },
-                openMore: { selectedTab = 4 }
+                openMore: { selectedTab = 6 }
             )
             .tabItem { Label("Home", systemImage: "house") }
             .tag(0)
@@ -54,13 +54,21 @@ private struct FolioTabs: View {
                 .tabItem { Label("Discover", systemImage: "sparkle.magnifyingglass") }
                 .tag(2)
 
+            FolioGamesView()
+                .tabItem { Label("Games", systemImage: "gamecontroller") }
+                .tag(3)
+
+            FolioStickerBookView()
+                .tabItem { Label("Stickers", systemImage: "seal") }
+                .tag(4)
+
             FolioStatsScreen()
                 .tabItem { Label("Stats", systemImage: "chart.bar") }
-                .tag(3)
+                .tag(5)
 
             ProfileView()
                 .tabItem { Label("More", systemImage: "ellipsis") }
-                .tag(4)
+                .tag(6)
         }
         .toolbar(.hidden, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -68,8 +76,10 @@ private struct FolioTabs: View {
                 folioTab("Home", icon: "house.fill", index: 0)
                 folioTab("Library", icon: "books.vertical.fill", index: 1)
                 folioTab("Discover", icon: "sparkle.magnifyingglass", index: 2)
-                folioTab("Stats", icon: "chart.bar.fill", index: 3)
-                folioTab("More", icon: "ellipsis", index: 4)
+                folioTab("Games", icon: "gamecontroller.fill", index: 3)
+                folioTab("Stickers", icon: "seal.fill", index: 4)
+                folioTab("Stats", icon: "chart.bar.fill", index: 5)
+                folioTab("More", icon: "ellipsis", index: 6)
             }
             .padding(.top, 10)
             .padding(.bottom, 5)
