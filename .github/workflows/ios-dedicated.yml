@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/steam-openid-auth
     paths:
       - ".github/workflows/ios-dedicated.yml"
       - "Folio/**"
