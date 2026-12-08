@@ -41,19 +41,34 @@ jobs:
         env:
           FIREBASE_CONFIG_B64: ${{ secrets.FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: |
+          set -euo pipefail
           mkdir -p Folio
           if [ -n "$FIREBASE_CONFIG_B64" ]; then
             printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > Folio/GoogleService-Info.plist
-            plutil -lint Folio/GoogleService-Info.plist
-            echo "Firebase configuration loaded."
           else
-            cat > Folio/GoogleService-Info.plist <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict/></plist>
-          PLIST
-            echo "::warning::Google sign-in is disabled in this IPA. Add FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 in GitHub Actions secrets."
+            # The user shared this Firebase plist through a public-view Google Drive link.
+            # Download it only into the ephemeral runner workspace; never commit or log it.
+            FILE_ID="1nuRVnOz6owbAEXv03JCJG1BJh-QCwFGC"
+            COOKIE="$(mktemp)"
+            DOWNLOAD="$(mktemp)"
+            PAGE="$(curl -fsSL -c "$COOKIE" "https://drive.google.com/uc?export=download&id=$FILE_ID")"
+            CONFIRM="$(printf '%s' "$PAGE" | sed -n 's/.*confirm=\\([^&"]*\\).*/\\1/p' | head -n 1)"
+            if [ -n "$CONFIRM" ]; then
+              curl -fsSL -b "$COOKIE" "https://drive.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID" -o "$DOWNLOAD"
+            else
+              curl -fsSL "https://drive.google.com/uc?export=download&id=$FILE_ID" -o "$DOWNLOAD"
+            fi
+            if plutil -lint "$DOWNLOAD" >/dev/null 2>&1; then
+              cp "$DOWNLOAD" Folio/GoogleService-Info.plist
+              echo "Firebase configuration downloaded and validated from the shared Drive file."
+            else
+              echo "::error::Could not retrieve a valid GoogleService-Info.plist from the shared Drive file. Check that the link is set to Anyone with the link / Viewer."
+              exit 1
+            fi
+            rm -f "$COOKIE" "$DOWNLOAD"
           fi
+          plutil -lint Folio/GoogleService-Info.plist
+          echo "Firebase configuration ready."
 
       - name: Build for physical iPhone (unsigned)
         run: |
