@@ -19,10 +19,7 @@ final class AuthManager: ObservableObject {
             guard let value = config?[$0] as? String else { return false }
             return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
-        guard hasValidFirebaseConfig else {
-            user = Auth.auth().currentUser
-            return
-        }
+        guard hasValidFirebaseConfig else { return }
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
         isConfigured = true
         user = Auth.auth().currentUser
