@@ -35,12 +35,17 @@ final class LibraryStore: ObservableObject {
         }
         let book = Book(title: cleanTitle, author: normalizedAuthor, status: status, colorIndex: books.count % 6, coverURL: coverURL, isbn: cleanISBN)
         books.insert(book, at: 0)
+        if status == .finished { StickerBookStore.shared.award(for: book) }
         return book.id
     }
 
     func update(_ book: Book, status: ReadingStatus) {
         guard let index = books.firstIndex(where: { $0.id == book.id }) else { return }
+        let wasFinished = books[index].status == .finished
         books[index].status = status
+        if status == .finished && !wasFinished {
+            StickerBookStore.shared.award(for: books[index])
+        }
     }
 
     func updateFavorite(_ book: Book, isFavorite: Bool) {
