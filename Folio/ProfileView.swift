@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UIKit
+import WebKit
 
 struct ProfileView: View {
     @EnvironmentObject private var auth: AuthManager
