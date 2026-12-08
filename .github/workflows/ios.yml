@@ -51,18 +51,26 @@ jobs:
             FILE_ID="1nuRVnOz6owbAEXv03JCJG1BJh-QCwFGC"
             COOKIE="$(mktemp)"
             DOWNLOAD="$(mktemp)"
-            PAGE="$(curl -fsSL -c "$COOKIE" "https://drive.google.com/uc?export=download&id=$FILE_ID")"
-            CONFIRM="$(printf '%s' "$PAGE" | sed -n 's/.*confirm=\\([^&"]*\\).*/\\1/p' | head -n 1)"
-            if [ -n "$CONFIRM" ]; then
-              curl -fsSL -b "$COOKIE" "https://drive.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID" -o "$DOWNLOAD"
-            else
-              curl -fsSL "https://drive.google.com/uc?export=download&id=$FILE_ID" -o "$DOWNLOAD"
+            # Drive's usercontent endpoint is more reliable for direct public-file downloads.
+            if ! curl --retry 3 --retry-all-errors -fsSL \
+              "https://drive.usercontent.google.com/download?id=$FILE_ID&export=download&confirm=t" \
+              -o "$DOWNLOAD"; then
+              # Fall back to the older confirmation-cookie flow.
+              PAGE="$(curl --retry 3 --retry-all-errors -fsSL -c "$COOKIE" "https://drive.google.com/uc?export=download&id=$FILE_ID")"
+              CONFIRM="$(printf '%s' "$PAGE" | grep -oE 'confirm=[^&"]+' | head -n 1 | cut -d= -f2 || true)"
+              if [ -n "$CONFIRM" ]; then
+                curl --retry 3 --retry-all-errors -fsSL -b "$COOKIE" \
+                  "https://drive.google.com/uc?export=download&confirm=$CONFIRM&id=$FILE_ID" -o "$DOWNLOAD"
+              else
+                curl --retry 3 --retry-all-errors -fsSL \
+                  "https://drive.google.com/uc?export=download&id=$FILE_ID" -o "$DOWNLOAD"
+              fi
             fi
             if plutil -lint "$DOWNLOAD" >/dev/null 2>&1; then
               cp "$DOWNLOAD" Folio/GoogleService-Info.plist
               echo "Firebase configuration downloaded and validated from the shared Drive file."
             else
-              echo "::error::Could not retrieve a valid GoogleService-Info.plist from the shared Drive file. Check that the link is set to Anyone with the link / Viewer."
+              echo "::error::Google Drive did not return a valid GoogleService-Info.plist. Use the FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 GitHub Actions secret instead."
               exit 1
             fi
             rm -f "$COOKIE" "$DOWNLOAD"
