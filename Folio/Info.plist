@@ -27,7 +27,7 @@
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>FOLIO_API_BASE_URL</key>
-    <string>https://folio-api.onrender.com</string>
+    <string>https://folio-api-m99f.onrender.com</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIBackgroundModes</key>
