@@ -199,7 +199,7 @@ app.put("/v1/me/profile", requireUser, async (req, res) => {
 // Steam OpenID: the browser goes to Steam itself. Folio never handles Steam passwords.
 const steamLoginStates = new Map();
 const steamSessionSecret = () => process.env.STEAM_SESSION_SECRET || "";
-const steamBaseURL = () => (process.env.PUBLIC_API_URL || "").replace(/\/$/, "");
+const steamBaseURL = () => (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
 
 function signSteamSession(steamID) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
