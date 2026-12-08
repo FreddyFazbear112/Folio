@@ -123,7 +123,7 @@ struct SteamStoreGameDetails: Decodable {
     }
 }
 struct SteamStoreGenre: Decodable, Identifiable {
-    let id: Int
+    let id: String
     let description: String
 }
 struct SteamStoreReleaseDate: Decodable { let date: String? }
@@ -147,7 +147,10 @@ struct SteamAchievement: Decodable, Identifiable {
     let achieved: Int
     let name: String?
     let description: String?
+    let icon: String?
+    let iconGray: String?
     var id: String { apiname }
+    enum CodingKeys: String, CodingKey { case apiname, achieved, name, description, icon; case iconGray = "icongray" }
 }
 
 private struct SteamAchievementsResponse: Decodable {
