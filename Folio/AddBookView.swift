@@ -20,6 +20,7 @@ struct AddBookView: View {
     @State private var showManualEntry = false
     @State private var manualTitle = ""
     @State private var manualAuthor = ""
+    @State private var addedBookTitle: String?
 
     private let service = BookLookupService()
 
@@ -89,6 +90,29 @@ struct AddBookView: View {
                     .padding(.top, 17)
                     .padding(.bottom, 34)
                 }
+                if let addedBookTitle {
+                    VStack {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(red: 0.82, green: 0.65, blue: 0.39))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("ADDED TO YOUR SHELF").font(.system(size: 8, weight: .bold)).tracking(1.2)
+                                Text(addedBookTitle).font(.system(size: 13, design: .serif)).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "sparkles").foregroundStyle(Color(red: 0.82, green: 0.65, blue: 0.39))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(14)
+                        .background(Color(red: 0.16, green: 0.12, blue: 0.09).opacity(0.96), in: RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color(red: 0.82, green: 0.65, blue: 0.39).opacity(0.4), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 16)
+                        Spacer()
+                    }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(2)
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -132,7 +156,8 @@ struct AddBookView: View {
                     }
                     _ = library.add(title: title, author: manualAuthor, status: status)
                     SoundEffects.addBook()
-                    dismiss()
+                    showAddedToast(title)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) { dismiss() }
                 }
             } message: {
                 Text("Add its details to your shelf. Folio will keep looking for a digital edition when one is available.")
@@ -356,6 +381,16 @@ struct AddBookView: View {
             notice = "Added to your shelf. A downloadable edition isn't currently listed for this title."
         }
         SoundEffects.addBook()
+        if !book.canReadNow { showAddedToast(book.title) }
         if book.canReadNow { dismiss() }
+    }
+
+    private func showAddedToast(_ title: String) {
+        withAnimation(.spring(response: 0.48, dampingFraction: 0.76)) {
+            addedBookTitle = title
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            withAnimation(.easeOut(duration: 0.25)) { addedBookTitle = nil }
+        }
     }
 }
