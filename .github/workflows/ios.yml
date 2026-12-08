@@ -135,13 +135,17 @@ jobs:
           matching = next((entry for entry in url_types if reversed_id in entry.get("CFBundleURLSchemes", [])), None)
           if matching is None:
               url_types.append({"CFBundleTypeRole": "Editor", "CFBundleURLSchemes": [reversed_id]})
+          folio_scheme = next((entry for entry in url_types if "folio" in entry.get("CFBundleURLSchemes", [])), None)
+          if folio_scheme is None:
+              url_types.append({"CFBundleTypeRole": "Editor", "CFBundleURLSchemes": ["folio"]})
           info["CFBundleURLTypes"] = url_types
           with open(info_path, "wb") as stream:
               plistlib.dump(info, stream, fmt=plistlib.FMT_BINARY)
           with open(info_path, "rb") as stream:
               final_info = plistlib.load(stream)
           assert any(reversed_id in entry.get("CFBundleURLSchemes", []) for entry in final_info["CFBundleURLTypes"])
-          print("Firebase config bundled; Google OAuth callback URL scheme verified.")
+          assert any("folio" in entry.get("CFBundleURLSchemes", []) for entry in final_info["CFBundleURLTypes"])
+          print("Google OAuth and Folio Steam callback URL schemes verified.")
           PY
 
       - name: Package device app as IPA
