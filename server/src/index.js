@@ -75,9 +75,10 @@ function text(value, max) {
 }
 async function ensureProfile(user) {
   const name = text(user.name || user.displayName || user.email?.split("@")[0] || "Reader", 60);
+  const avatarURL = text(user.picture || user.photoURL || "", 2048) || null;
   await pool.query(
-    "INSERT INTO profiles(user_id,name) VALUES($1,$2) ON CONFLICT(user_id) DO NOTHING",
-    [user.uid, name]
+    "INSERT INTO profiles(user_id,name,avatar_url) VALUES($1,$2,$3) ON CONFLICT(user_id) DO NOTHING",
+    [user.uid, name, avatarURL]
   );
 }
 
@@ -155,6 +156,19 @@ app.delete("/v1/posts/:id/like", requireUser, async (req, res) => {
     const count = await pool.query("SELECT COUNT(*)::int AS likes FROM post_likes WHERE post_id=$1", [req.params.id]);
     res.json({ liked: false, likes: count.rows[0].likes });
   } catch { res.status(404).json({ error: "Post not found." }); }
+});
+
+app.get("/v1/me/profile", requireUser, async (req, res) => {
+  try {
+    await ensureProfile(req.user);
+    const result = await pool.query(
+      'SELECT name,bio,avatar_url AS "avatarURL" FROM profiles WHERE user_id=$1',
+      [req.user.uid]
+    );
+    res.json({ profile: result.rows[0] });
+  } catch {
+    res.status(500).json({ error: "Couldn't load your reader profile." });
+  }
 });
 
 app.get("/v1/profiles/:id", async (req, res) => {
