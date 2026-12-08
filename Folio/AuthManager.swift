@@ -242,8 +242,19 @@ final class SteamAuthManager: NSObject, ObservableObject, ASWebAuthenticationPre
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.timeoutInterval = 15
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            guard let http = response as? HTTPURLResponse else {
+                errorMessage = "Folio couldn't verify your saved Steam session. Your sign-in is still stored."
+                return
+            }
+            if http.statusCode == 401 {
+                // Only discard credentials when the server explicitly rejects them.
+                // A sleeping Render instance or temporary 5xx must not force another login.
                 Self.deleteToken()
+                profile = nil
+                return
+            }
+            guard http.statusCode == 200 else {
+                errorMessage = "Steam is temporarily unavailable. Your saved sign-in has been kept; try refreshing in a moment."
                 return
             }
             profile = try JSONDecoder().decode(SteamMeResponse.self, from: data).profile
