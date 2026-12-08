@@ -36,7 +36,10 @@ struct Folio3DBookReader: View {
                         isOpen: isOpen,
                         pageNumber: page,
                         paper: sepia ? UIColor(red: 0.94, green: 0.90, blue: 0.81, alpha: 1) : UIColor(red: 0.15, green: 0.16, blue: 0.15, alpha: 1),
-                        onTapCover: { withAnimation(.easeInOut(duration: 0.8)) { isOpen.toggle() } }
+                        onTapCover: {
+                            guard !isOpen else { return }
+                            withAnimation(.easeInOut(duration: 0.8)) { isOpen = true }
+                        }
                     )
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .contentShape(Rectangle())
@@ -148,7 +151,6 @@ struct Folio3DBookReader: View {
             }
             document = loaded
             page = min(max(initialPage, 1), loaded.pageCount)
-            withAnimation(.easeInOut(duration: 0.85)) { isOpen = true }
             onProgress(page, loaded.pageCount)
             if let coverURL, let remoteURL = URL(string: coverURL), remoteURL.scheme == "https",
                let (data, _) = try? await URLSession.shared.data(from: remoteURL),
@@ -167,7 +169,7 @@ struct Folio3DBookReader: View {
         turning = true
         page = next
         SoundEffects.pageTurn()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.62) { turning = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.95) { turning = false }
     }
 
     private func renderedPage(_ number: Int, in document: PDFDocument) -> UIImage? {
@@ -251,7 +253,7 @@ private struct SceneBookStage: UIViewRepresentable {
            previousPage != pageNumber {
             let movingForward = pageNumber > previousPage
             let turningImage = movingForward ? context.coordinator.lastRightPage : context.coordinator.lastLeftPage
-            let reverseImage = movingForward ? context.coordinator.lastLeftPage : context.coordinator.lastRightPage
+            let reverseImage = movingForward ? rightPage : leftPage
             animatePageTurn(in: scene, movingForward: movingForward, front: turningImage, reverse: reverseImage)
         }
         scene.rootNode.childNode(withName: "left-page", recursively: true)?.geometry?.firstMaterial?.diffuse.contents = leftPage ?? paper
@@ -1053,9 +1055,10 @@ private struct SceneBookStage: UIViewRepresentable {
         let cameraNode = SCNNode()
         cameraNode.camera = camera
         cameraNode.name = "folio-camera"
-        cameraNode.position = SCNVector3(0.04, 0.78, 8.4)
+        cameraNode.position = SCNVector3(0.04, 0.78, 9.25)
         cameraNode.look(at: SCNVector3(0, 0, 0))
         root.addChildNode(cameraNode)
+        cameraNode.runAction(.move(to: SCNVector3(0.04, 0.78, 8.4), duration: 0.95))
         return scene
     }
 
