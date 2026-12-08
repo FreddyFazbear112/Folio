@@ -97,7 +97,8 @@ final class SteamOpenIDLogin: NSObject, ASWebAuthenticationPresentationContextPr
                 self?.session = nil
                 if let error {
                     let nsError = error as NSError
-                    if nsError.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                    if nsError.domain == ASWebAuthenticationSessionError.errorDomain &&
+                       nsError.code == ASWebAuthenticationSessionError.Code.canceledLogin.rawValue {
                         continuation.resume(throwing: SteamAPIError.loginCancelled)
                     } else { continuation.resume(throwing: error) }
                     return
@@ -623,7 +624,11 @@ private struct SteamConnectionSheet: View {
             onConnect(result.steamID, result.token)
             dismiss()
         } catch {
-            if (error as? SteamAPIError) != .loginCancelled { errorMessage = error.localizedDescription }
+            if let steamError = error as? SteamAPIError, case .loginCancelled = steamError {
+                // User closed the Steam sign-in sheet.
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 }
