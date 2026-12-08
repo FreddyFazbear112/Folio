@@ -125,6 +125,7 @@ struct ProfileView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                          .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
                     }
+                        SteamAccountSection()
                     .padding(.horizontal, 18)
                     .padding(.top, 16)
                     .padding(.bottom, 36)
@@ -186,5 +187,89 @@ struct ProfileView: View {
         } catch {
             profileMessage = "Couldn't sync your profile. Please try again."
         }
+    }
+}
+
+
+private struct SteamAccountSection: View {
+    @StateObject private var steam = SteamAuthManager()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("STEAM · GAME LIBRARY")
+                .font(.system(size: 10, weight: .semibold)).tracking(1.6)
+                .foregroundStyle(FolioPalette.gold)
+            if let profile = steam.profile {
+                HStack(spacing: 12) {
+                    if let raw = profile.avatarfull, let url = URL(string: raw) {
+                        AsyncImage(url: url) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            Image(systemName: "person.crop.circle.fill").resizable().scaledToFit()
+                                .foregroundStyle(FolioPalette.muted)
+                        }
+                        .frame(width: 48, height: 48).clipShape(Circle())
+                    } else {
+                        Image(systemName: "person.crop.circle.fill")
+                            .resizable().scaledToFit().frame(width: 48, height: 48)
+                            .foregroundStyle(FolioPalette.muted)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profile.personaname)
+                            .font(.system(size: 16, weight: .semibold, design: .serif))
+                            .foregroundStyle(FolioPalette.cream)
+                        Text("Steam account connected")
+                            .font(.system(size: 10)).foregroundStyle(FolioPalette.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "checkmark.seal.fill").foregroundStyle(FolioPalette.gold)
+                }
+                Button {
+                    steam.signOut()
+                } label: {
+                    Text("Disconnect Steam")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity).padding(.vertical, 11)
+                        .background(FolioPalette.cardElevated, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    steam.signIn()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "gamecontroller.fill")
+                        Text("Sign in through Steam")
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.system(size: 14, weight: .semibold, design: .serif))
+                    .foregroundStyle(Color.black)
+                    .padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 48)
+                    .background(FolioPalette.gold, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(steam.isLoading)
+                Text("Secure sign-in opens Steam's official login page. Folio never asks for your Steam password.")
+                    .font(.system(size: 11, design: .serif))
+                    .foregroundStyle(FolioPalette.muted)
+            }
+            if steam.isLoading {
+                HStack(spacing: 8) {
+                    ProgressView().tint(FolioPalette.gold)
+                    Text("Connecting your Steam account…")
+                        .font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted)
+                }
+            }
+            if let error = steam.errorMessage {
+                Text(error).font(.system(size: 11, design: .serif)).foregroundStyle(.red)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(19)
+        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+        .task { await steam.restoreSession() }
     }
 }
