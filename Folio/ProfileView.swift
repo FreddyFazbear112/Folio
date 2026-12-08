@@ -283,6 +283,7 @@ struct FolioGamesExperience: View {
     @State private var isLoadingGames = false
     @State private var libraryError: String?
     @State private var selectedGame: SteamGame?
+    @State private var bouncingGameID: Int?
     @State private var appeared = false
 
     private var totalHours: Int { games.reduce(0) { $0 + $1.hoursPlayed } }
@@ -369,9 +370,16 @@ struct FolioGamesExperience: View {
                                 ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
                                     Button {
                                         SoundEffects.softTap()
-                                        selectedGame = game
+                                        withAnimation(.spring(response: 0.22, dampingFraction: 0.38)) { bouncingGameID = game.appid }
+                                        Task {
+                                            try? await Task.sleep(nanoseconds: 190_000_000)
+                                            selectedGame = game
+                                            bouncingGameID = nil
+                                        }
                                     } label: {
                                         SteamGameCard(game: game)
+                                            .scaleEffect(bouncingGameID == game.appid ? 1.075 : 1)
+                                            .rotation3DEffect(.degrees(bouncingGameID == game.appid ? -7 : 0), axis: (x: 1, y: 0, z: 0))
                                             .rotationEffect(.degrees(index.isMultiple(of: 2) ? -0.8 : 0.8))
                                             .offset(y: index.isMultiple(of: 2) ? 0 : 5)
                                     }
@@ -540,9 +548,9 @@ private struct SteamGameDetailSheet: View {
                         Text(error).font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.muted).padding(.horizontal, 20)
                     }
 
-                    if let description = details?.shortDescription, !description.isEmpty {
+                    if let description = details?.displayDescription, !description.isEmpty {
                         VStack(alignment: .leading, spacing: 9) {
-                            sectionEyebrow("THE STORY SO FAR")
+                            sectionEyebrow("ABOUT THIS GAME")
                             Text(description)
                                 .font(.system(size: 14, weight: .regular, design: .serif))
                                 .lineSpacing(5).foregroundStyle(FolioPalette.cream.opacity(0.88))
@@ -563,6 +571,29 @@ private struct SteamGameDetailSheet: View {
                     }
                     if let genres = details?.genres, !genres.isEmpty {
                         metadataBlock("GENRES", genres.map(\.description).joined(separator: "  ·  "))
+                    }
+                    if let categories = details?.categories, !categories.isEmpty {
+                        metadataBlock("FEATURES", categories.map(\.description).joined(separator: "  ·  "))
+                    }
+                    if let type = details?.type, !type.isEmpty {
+                        metadataBlock("STEAM LISTING", type.capitalized)
+                    }
+                    if let score = details?.metacritic?.score {
+                        metadataBlock("METACRITIC SCORE", "\(score) / 100")
+                    }
+                    if let platforms = details?.platforms {
+                        let supported = [
+                            platforms.windows == true ? "Windows" : nil,
+                            platforms.mac == true ? "macOS" : nil,
+                            platforms.linux == true ? "Linux" : nil
+                        ].compactMap { $0 }
+                        if !supported.isEmpty { metadataBlock("PLATFORMS", supported.joined(separator: "  ·  ")) }
+                    }
+                    if let total = details?.recommendations?.total {
+                        metadataBlock("STEAM PLAYER REVIEWS", "\(total.formatted()) recommendations")
+                    }
+                    if let website = details?.website, !website.isEmpty {
+                        metadataBlock("OFFICIAL WEBSITE", website)
                     }
 
                     if let shots = details?.screenshots, !shots.isEmpty {
