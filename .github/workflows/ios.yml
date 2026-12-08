@@ -47,6 +47,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO \
+            FOLIO_API_BASE_URL="${{ vars.FOLIO_API_BASE_URL }}" \
             build
 
       - name: Package device app as IPA
