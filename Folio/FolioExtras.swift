@@ -41,10 +41,8 @@ private struct SteamAchievementsEnvelope: Decodable {
         let achievements: [SteamAchievement]?
     }
 }
-struct SteamGameTag: Decodable, Identifiable {
-    let id: Int?
+struct SteamGameTag: Decodable {
     let description: String
-    var identity: String { "\(id ?? 0)-\(description)" }
 }
 struct SteamGameReleaseDate: Decodable {
     let comingSoon: Bool?
@@ -248,7 +246,7 @@ struct FolioGamesView: View {
                                     .padding(12)
                                     .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
                                     ForEach(filteredGames) { game in
-                                        Button { selectedGame = game } label: {
+                                        Button { withAnimation(.spring(response: 0.48, dampingFraction: 0.82)) { selectedGame = game } } label: {
                                             SteamGameRow(game: game)
                                         }
                                         .buttonStyle(.plain)
@@ -556,7 +554,10 @@ private struct SteamGameDetailView: View {
             achievements = try await achievementTask
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
-        do { details = try await detailsTask } catch { /* Some Steam titles have no public Store page. */ }
+        do {
+            let storeDetails = try await detailsTask
+            withAnimation(.easeInOut(duration: 0.58)) { details = storeDetails }
+        } catch { /* Some Steam titles have no public Store page. */ }
         loading = false
     }
 }
