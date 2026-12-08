@@ -12,7 +12,7 @@ enum FolioPalette {
     static let goldSoft = Color(red: 0.85, green: 0.71, blue: 0.49).opacity(0.13)
 }
 
-enum FolioTab: Hashable { case home, library, discover, stats, more }
+enum FolioTab: Hashable { case home, library, games, stamps, discover, stats, more }
 
 struct ContentView: View {
     @EnvironmentObject var library: LibraryStore
@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var selectedBook: Book?
     @State private var readerBook: Book?
     @State private var showImport = false
+    @Namespace private var tabAnimation
 
     var body: some View {
         ZStack {
@@ -52,7 +53,9 @@ struct ContentView: View {
             } else {
                 VStack(spacing: 0) {
                     activeTabView
+                        .id(tab)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .scale(scale: 0.965).combined(with: .opacity)))
                     darkTabBar
                 }
             }
@@ -95,6 +98,10 @@ struct ContentView: View {
             )
         case .library:
             FolioLibraryExperience(onSelect: { selectedBook = $0 }, onImport: { showImport = true })
+        case .games:
+            FolioGamesExperience()
+        case .stamps:
+            FolioStampsExperience()
         case .discover:
             CommunityView()
         case .stats:
@@ -107,32 +114,49 @@ struct ContentView: View {
     private var darkTabBar: some View {
         HStack(spacing: 0) {
             tabBtn(.home, "Home", "house.fill")
-            tabBtn(.library, "Library", "book")
+            tabBtn(.library, "Library", "books.vertical.fill")
+            tabBtn(.games, "Games", "gamecontroller.fill")
+            tabBtn(.stamps, "Stamps", "sparkles.rectangle.stack.fill")
             tabBtn(.discover, "Discover", "safari")
-            tabBtn(.stats, "Stats", "chart.bar")
+            tabBtn(.stats, "Stats", "chart.bar.fill")
             tabBtn(.more, "More", "ellipsis")
         }
-        .padding(.top, 1)
+        .padding(.top, 3)
         .padding(.bottom, 5)
-        .background(FolioPalette.bg.opacity(0.98))
+        .background(.ultraThinMaterial)
+        .background(FolioPalette.bg.opacity(0.94))
         .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.10)).frame(height: 1) }
     }
 
     private func tabBtn(_ target: FolioTab, _ title: String, _ icon: String) -> some View {
         let active = tab == target
         return Button {
+            guard tab != target else { return }
             SoundEffects.softTap()
-            withAnimation(.easeInOut(duration: 0.22)) { tab = target }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.66, blendDuration: 0.12)) {
+                tab = target
+            }
         } label: {
-            VStack(spacing: 5) {
-                ZStack(alignment: .top) {
-                    if active { Capsule().fill(FolioPalette.gold).frame(width: 34, height: 2).offset(y: -8) }
-                    Image(systemName: icon).font(.system(size: 19, weight: active ? .semibold : .regular))
+            VStack(spacing: 4) {
+                ZStack {
+                    if active {
+                        Capsule().fill(FolioPalette.gold.opacity(0.18))
+                            .frame(width: 38, height: 30)
+                            .matchedGeometryEffect(id: "tab-pill", in: tabAnimation)
+                    }
+                    Image(systemName: icon)
+                        .font(.system(size: 17, weight: active ? .bold : .regular))
+                        .symbolEffect(.bounce, value: active)
+                        .scaleEffect(active ? 1.08 : 1)
                 }
-                Text(title).font(.system(size: 10, weight: active ? .semibold : .regular, design: .serif))
+                Text(title)
+                    .font(.system(size: 8, weight: active ? .bold : .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted)
-            .frame(maxWidth: .infinity).frame(height: 56)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
