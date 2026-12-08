@@ -48,10 +48,39 @@ jobs:
           DOWNLOAD="$(mktemp)"
           trap 'rm -f "$COOKIE" "$DOWNLOAD"' EXIT
 
+          validate_firebase_plist() {
+            python3 - "$1" <<'PY'
+          import plistlib, sys
+          path = sys.argv[1]
+          try:
+              with open(path, "rb") as stream:
+                  config = plistlib.load(stream)
+          except Exception as error:
+              print(f"Firebase plist parse failed: {error}")
+              raise SystemExit(1)
+          required = ("API_KEY", "GOOGLE_APP_ID", "CLIENT_ID", "REVERSED_CLIENT_ID", "PROJECT_ID", "BUNDLE_ID")
+          missing = [key for key in required if not isinstance(config.get(key), str) or not config[key].strip()]
+          if missing:
+              print("Firebase plist missing required fields: " + ", ".join(missing))
+              print("Available plist keys: " + ", ".join(sorted(config.keys())))
+              raise SystemExit(1)
+          if config["BUNDLE_ID"] != "com.folio.app":
+              print("Firebase plist BUNDLE_ID does not match com.folio.app.")
+              raise SystemExit(1)
+          print("Firebase plist fields and bundle ID verified.")
+          PY
+          }
+
+          SECRET_CONFIG_VALID="false"
           if [ -n "$FIREBASE_CONFIG_B64" ]; then
-            printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > "$DOWNLOAD"
-          else
-            # Fetch the user's publicly shared XML property-list file into the ephemeral runner.
+            if printf '%s' "$FIREBASE_CONFIG_B64" | base64 --decode > "$DOWNLOAD" 2>/dev/null && validate_firebase_plist "$DOWNLOAD"; then
+              SECRET_CONFIG_VALID="true"
+            else
+              echo "::warning::FOLIO_GOOGLE_SERVICE_INFO_PLIST_BASE64 is not a valid Folio Firebase plist; falling back to the shared Drive file."
+            fi
+          fi
+
+          if [ "$SECRET_CONFIG_VALID" != "true" ]; then
             FILE_ID="1nuRVnOz6owbAEXv03JCJG1BJh-QCwFGC"
             if ! curl --retry 3 --retry-all-errors -fsSL \
               "https://drive.usercontent.google.com/download?id=$FILE_ID&export=download&confirm=t" \
@@ -66,22 +95,12 @@ jobs:
                   "https://drive.google.com/uc?export=download&id=$FILE_ID" -o "$DOWNLOAD"
               fi
             fi
-          fi
-
-          # A Google Drive preview/error page can be HTTP 200 too. Require an XML plist
-          # root element first, then let Apple's property-list parser validate the syntax.
-          if ! grep -Eq '<plist([[:space:]>])' "$DOWNLOAD"; then
-            echo "::error::Downloaded Firebase file is not an XML property list (it may be a Google Drive HTML preview page)."
-            exit 1
-          fi
-          if ! plutil -lint "$DOWNLOAD"; then
-            echo "::error::Firebase XML was detected, but it is not a valid Apple property list."
-            exit 1
+            validate_firebase_plist "$DOWNLOAD"
           fi
 
           cp "$DOWNLOAD" Folio/GoogleService-Info.plist
           plutil -lint Folio/GoogleService-Info.plist
-          echo "Firebase XML property list validated and ready."
+          echo "Firebase Google Sign-In property list validated and ready."
           
       - name: Generate Folio app icon before asset compilation
         run: |
