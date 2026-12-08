@@ -388,11 +388,13 @@ private struct BookDetailView: View {
                     Folio3DBookReader(url: destination.url, title: savedBook.title, coverURL: savedBook.coverURL, initialPage: book.currentPage ?? 1) { page, total in
                         currentPageText = String(page); totalPagesText = String(total)
                         library.updateReadingDetails(book, currentPage: page, totalPages: total, note: readingNote)
+                        if total > 0 && page >= total { library.update(book, status: .finished) }
                     }
                 } else {
                     FolioReadingCopyView(url: destination.url, initialPage: book.currentPage ?? 1) { page, total in
                         currentPageText = String(page); totalPagesText = String(total)
                         library.updateReadingDetails(book, currentPage: page, totalPages: total, note: readingNote)
+                        if total > 0 && page >= total { library.update(book, status: .finished) }
                     }
                 }
             }
