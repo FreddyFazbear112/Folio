@@ -10,7 +10,7 @@ on:
 # Never cancel a device build just because another commit is pushed.
 # Queue builds for this branch instead of terminating the active macOS runner.
 concurrency:
-  group: folio-ios-${{ github.ref }}
+  group: folio-ios-verified-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
