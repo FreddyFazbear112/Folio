@@ -1,6 +1,7 @@
 import SwiftUI
 import AuthenticationServices
 import UIKit
+import Security
 
 // MARK: - Steam models and API
 
@@ -183,11 +184,54 @@ enum SteamAPI {
     }
 }
 
+private enum SteamSessionVault {
+    private static let service = Bundle.main.bundleIdentifier ?? "com.folio.app"
+    private static let account = "steam-openid-session"
+
+    static func load() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func save(_ token: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let data = Data(token.utf8)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var insert = query
+            insert[kSecValueData as String] = data
+            SecItemAdd(insert as CFDictionary, nil)
+        }
+    }
+
+    static func clear() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
 // MARK: - Games tab
 
 struct FolioGamesView: View {
         @State private var steamID = UserDefaults.standard.string(forKey: "folio.steam.id") ?? ""
-    @State private var steamToken = UserDefaults.standard.string(forKey: "folio.steam.token") ?? ""
+    @State private var steamToken = SteamSessionVault.load() ?? ""
     @State private var games: [SteamOwnedGame] = []
     @State private var selectedGame: SteamOwnedGame?
     @State private var showingConnection = false
@@ -275,7 +319,7 @@ struct FolioGamesView: View {
                         steamID = newID
                         steamToken = newToken
                         UserDefaults.standard.set(newID, forKey: "folio.steam.id")
-                        UserDefaults.standard.set(newToken, forKey: "folio.steam.token")
+                        SteamSessionVault.save(newToken)
                         errorMessage = nil
                         Task { await refreshLibrary() }
                     },
@@ -284,7 +328,7 @@ struct FolioGamesView: View {
                         steamToken = ""
                         games = []
                         UserDefaults.standard.removeObject(forKey: "folio.steam.id")
-                        UserDefaults.standard.removeObject(forKey: "folio.steam.token")
+                        SteamSessionVault.clear()
                     }
                 )
                 .presentationDetents([.medium, .large])
