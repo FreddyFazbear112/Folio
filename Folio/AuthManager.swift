@@ -12,17 +12,27 @@ final class AuthManager: ObservableObject {
     private var listener: AuthStateDidChangeListenerHandle?
 
     init() {
-        if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
-            FirebaseApp.configure()
-            isConfigured = true
+        let configPath = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist")
+        let config = configPath.flatMap { NSDictionary(contentsOfFile: $0) as? [String: Any] }
+        let requiredKeys = ["API_KEY", "GOOGLE_APP_ID", "CLIENT_ID", "PROJECT_ID"]
+        let hasValidFirebaseConfig = requiredKeys.allSatisfy {
+            guard let value = config?[$0] as? String else { return false }
+            return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        guard hasValidFirebaseConfig else {
             user = Auth.auth().currentUser
-            listener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
-                Task { @MainActor in self?.user = user }
-            }
+            return
+        }
+        if FirebaseApp.app() == nil { FirebaseApp.configure() }
+        isConfigured = true
+        user = Auth.auth().currentUser
+        listener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            Task { @MainActor in self?.user = user }
         }
     }
 
     func signInWithGoogle() {
+        errorMessage = nil
         guard isConfigured else {
             errorMessage = "Google sign-in needs your Firebase GoogleService-Info.plist. Add it to the Folio app target, then try again."
             return
