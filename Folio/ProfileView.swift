@@ -128,6 +128,14 @@ struct ProfileView: View {
     @MainActor
     private func loadProfile() async {
         guard let user = auth.user else { return }
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            name = user.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                ?? user.email?.split(separator: "@").first.map(String.init)
+                ?? "Reader"
+        }
+        if avatarURLString.isEmpty {
+            avatarURLString = user.photoURL?.absoluteString ?? ""
+        }
         do {
             if let profile = try await CommunityService().loadProfile(userID: user.uid) {
                 if !profile.name.isEmpty { name = profile.name }
@@ -135,7 +143,7 @@ struct ProfileView: View {
                 if let url = profile.avatarURL, !url.isEmpty { avatarURLString = url }
             }
         } catch {
-            profileMessage = "Your profile is saved on this device. Cloud sync is unavailable."
+            profileMessage = "Your profile is available on this device. Cloud sync is temporarily unavailable."
         }
     }
 
@@ -148,15 +156,26 @@ struct ProfileView: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            var cloudAvatarURL: String? = avatarURLString.isEmpty ? nil : avatarURLString
+            var cloudAvatarURL: String? = avatarURLString.isEmpty ? user.photoURL?.absoluteString : avatarURLString
+            var avatarUploadFailed = false
             if avatarNeedsUpload, let data = Data(base64Encoded: avatarBase64) {
-                let url = try await CommunityService().uploadAvatar(data, userID: user.uid)
-                cloudAvatarURL = url.absoluteString
-                avatarURLString = url.absoluteString
-                avatarNeedsUpload = false
+                do {
+                    let url = try await CommunityService().uploadAvatar(data, userID: user.uid)
+                    cloudAvatarURL = url.absoluteString
+                    avatarURLString = url.absoluteString
+                    avatarNeedsUpload = false
+                } catch {
+                    avatarUploadFailed = true
+                }
             }
             try await CommunityService().saveProfile(name: name, bio: bio, avatarURL: cloudAvatarURL, userID: user.uid)
-            profileMessage = "Your reader profile is saved."
+            let change = user.createProfileChangeRequest()
+            change.displayName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let cloudAvatarURL, let url = URL(string: cloudAvatarURL) { change.photoURL = url }
+            try? await change.commitChanges()
+            profileMessage = avatarUploadFailed
+                ? "Your profile is saved. The new photo is still only on this device."
+                : "Your reader profile is saved."
         } catch {
             profileMessage = "Couldn't sync your profile. Please try again."
         }
