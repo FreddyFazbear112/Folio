@@ -8,11 +8,10 @@ on:
       - holiday/folio-cinematic-refresh
   workflow_dispatch:
 
-# A shared concurrency group cancels older pending runs during rapid commits.
-# Give each run its own group so every queued build can start.
+# Keep one build per branch. New commits supersede queued builds so the latest app is what gets tested.
 concurrency:
-  group: folio-ios-${{ github.run_id }}
-  cancel-in-progress: false
+  group: folio-ios-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   sideloadable-ipa:
