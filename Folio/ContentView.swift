@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var selectedBook: Book?
     @State private var readerBook: Book?
     @State private var showImport = false
+    @Namespace private var dockMotion
 
     var body: some View {
         ZStack {
@@ -45,18 +46,32 @@ struct ContentView: View {
                 RadialGradient(colors: [FolioPalette.gold.opacity(0.10), .clear], center: .topTrailing, startRadius: 8, endRadius: 420)
                     .ignoresSafeArea()
             }
+
             if !hasWelcomed {
                 WelcomeView {
-                    withAnimation(.easeInOut(duration: 0.35)) { hasWelcomed = true }
+                    withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                        hasWelcomed = true
+                    }
                 }
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
             } else {
                 VStack(spacing: 0) {
                     activeTabView
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    darkTabBar
+                        .id(tab)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .bottom).combined(with: .opacity),
+                            removal: .opacity
+                        ))
+                    liquidGlassDock
+                        .padding(.horizontal, 17)
+                        .padding(.top, 8)
+                        .padding(.bottom, 7)
                 }
+                .transition(.opacity)
             }
         }
+        .animation(.spring(response: 0.48, dampingFraction: 0.84), value: tab)
         .preferredColorScheme(.dark)
         .sheet(item: $selectedBook) { book in
             BookPreview3D(book: book) { target in
@@ -90,8 +105,8 @@ struct ContentView: View {
                     if library.digitalFileURL(for: book) != nil { readerBook = book }
                     else { selectedBook = book }
                 },
-                onSeeLibrary: { tab = .library },
-                onProfile: { tab = .more }
+                onSeeLibrary: { selectTab(.library) },
+                onProfile: { selectTab(.more) }
             )
         case .library:
             FolioLibraryExperience(onSelect: { selectedBook = $0 }, onImport: { showImport = true })
@@ -104,38 +119,99 @@ struct ContentView: View {
         }
     }
 
-    private var darkTabBar: some View {
-        HStack(spacing: 0) {
-            tabBtn(.home, "Home", "house.fill")
-            tabBtn(.library, "Library", "book")
-            tabBtn(.discover, "Discover", "safari")
-            tabBtn(.stats, "Stats", "chart.bar")
-            tabBtn(.more, "More", "ellipsis")
+    private var liquidGlassDock: some View {
+        HStack(spacing: 4) {
+            dockButton(.home, title: "Home", symbol: "house.fill")
+            dockButton(.library, title: "Library", symbol: "books.vertical.fill")
+            dockButton(.discover, title: "Discover", symbol: "sparkle.magnifyingglass")
+            dockButton(.stats, title: "Stats", symbol: "chart.bar.xaxis")
+            dockButton(.more, title: "More", symbol: "ellipsis")
         }
-        .padding(.top, 1)
-        .padding(.bottom, 5)
-        .background(FolioPalette.bg.opacity(0.98))
-        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.10)).frame(height: 1) }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 7)
+        .background {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .environment(\.colorScheme, .dark)
+                .overlay {
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: [.white.opacity(0.11), .white.opacity(0.025), FolioPalette.gold.opacity(0.055)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                }
+        }
+        .overlay {
+            Capsule().strokeBorder(
+                LinearGradient(
+                    colors: [.white.opacity(0.30), .white.opacity(0.07), FolioPalette.gold.opacity(0.18)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 0.9
+            )
+        }
+        .shadow(color: .black.opacity(0.34), radius: 22, x: 0, y: 11)
+        .shadow(color: FolioPalette.gold.opacity(0.07), radius: 18, x: 0, y: 0)
     }
 
-    private func tabBtn(_ target: FolioTab, _ title: String, _ icon: String) -> some View {
+    private func dockButton(_ target: FolioTab, title: String, symbol: String) -> some View {
         let active = tab == target
         return Button {
-            SoundEffects.softTap()
-            withAnimation(.easeInOut(duration: 0.22)) { tab = target }
+            selectTab(target)
         } label: {
             VStack(spacing: 5) {
-                ZStack(alignment: .top) {
-                    if active { Capsule().fill(FolioPalette.gold).frame(width: 34, height: 2).offset(y: -8) }
-                    Image(systemName: icon).font(.system(size: 19, weight: active ? .semibold : .regular))
+                ZStack {
+                    if active {
+                        Capsule()
+                            .fill(FolioPalette.gold.opacity(0.17))
+                            .matchedGeometryEffect(id: "folio.dock.selection", in: dockMotion)
+                            .overlay {
+                                Capsule().strokeBorder(FolioPalette.gold.opacity(0.24), lineWidth: 0.7)
+                            }
+                    }
+                    Image(systemName: symbol)
+                        .font(.system(size: 17, weight: active ? .semibold : .regular))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(active ? FolioPalette.gold : FolioPalette.cream.opacity(0.68))
+                        .scaleEffect(active ? 1.12 : 1)
+                        .offset(y: active ? -1 : 0)
                 }
-                Text(title).font(.system(size: 10, weight: active ? .semibold : .regular, design: .serif))
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                Text(title)
+                    .font(.system(size: 9, weight: active ? .semibold : .medium, design: .rounded))
+                    .tracking(0.1)
+                    .foregroundStyle(active ? FolioPalette.gold : FolioPalette.cream.opacity(0.56))
             }
-            .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted)
-            .frame(maxWidth: .infinity).frame(height: 56)
+            .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FolioDockPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func selectTab(_ target: FolioTab) {
+        guard tab != target else {
+            // A second tap on the active destination gives a satisfying tactile response.
+            SoundEffects.softTap()
+            return
+        }
+        SoundEffects.softTap()
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.76, blendDuration: 0.12)) {
+            tab = target
+        }
+    }
+}
+
+private struct FolioDockPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.91 : 1)
+            .animation(.spring(response: 0.26, dampingFraction: 0.58), value: configuration.isPressed)
     }
 }
 
@@ -287,17 +363,18 @@ struct FolioCoverCard: View {
             }
         }
         .frame(width: width, height: height)
-.clipShape(RoundedRectangle(cornerRadius: 10))
-.overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(FolioPalette.border, lineWidth: 1))
-}
-private var placeholder: some View {
-ZStack {
-Color(red: 0.20, green: 0.15, blue: 0.11)
-Text(book.title)
-.font(.system(size: max(10, width * 0.13), weight: .semibold, design: .serif))
-.foregroundStyle(FolioPalette.gold)
-.multilineTextAlignment(.center)
-.padding(6)
-}
-}
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(FolioPalette.border, lineWidth: 1))
+    }
+
+    private var placeholder: some View {
+        ZStack {
+            Color(red: 0.20, green: 0.15, blue: 0.11)
+            Text(book.title)
+                .font(.system(size: max(10, width * 0.13), weight: .semibold, design: .serif))
+                .foregroundStyle(FolioPalette.gold)
+                .multilineTextAlignment(.center)
+                .padding(6)
+        }
+    }
 }
