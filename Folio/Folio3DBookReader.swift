@@ -212,6 +212,11 @@ struct Folio3DBookReader: View {
         .foregroundStyle(Color(red: 0.95, green: 0.91, blue: 0.84))
         .padding(.horizontal, 18)
         .padding(.top, 10)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial, in: Capsule())
+        .folioGlassSurface(cornerRadius: 32)
+        .overlay(Capsule().strokeBorder(.white.opacity(0.13), lineWidth: 0.8))
+        .padding(.horizontal, 12)
     }
 
     private var bottomControls: some View {
@@ -250,6 +255,11 @@ struct Folio3DBookReader: View {
             }
         }
         .padding(.horizontal, 22)
+        .padding(.vertical, 12)
+        .background(.ultraThinMaterial, in: Capsule())
+        .folioGlassSurface(cornerRadius: 32)
+        .overlay(Capsule().strokeBorder(.white.opacity(0.13), lineWidth: 0.8))
+        .padding(.horizontal, 15)
         .padding(.bottom, 18)
     }
 
