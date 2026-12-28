@@ -66,7 +66,7 @@ struct FolioHomeExperience: View {
                                 .entrance(visible: hasAppeared, delay: 0.28)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(alignment: .top, spacing: 13) {
-                                    ForEach(Array(library.recentlyAddedBooks.prefix(10).enumerated()), id: \.element.id) { index, book in
+                                    ForEach(library.recentlyAddedBooks.prefix(10)) { book in
                                         Button {
                                             SoundEffects.softTap()
                                             onSelect(book)
@@ -95,9 +95,9 @@ struct FolioHomeExperience: View {
                                             .frame(width: 108, alignment: .leading)
                                         }
                                         .buttonStyle(FolioShelfPressStyle())
-                                        .rotationEffect(.degrees(hasAppeared ? 0 : (index.isMultiple(of: 2) ? -3 : 3)))
+                                        .rotationEffect(.degrees(hasAppeared ? 0 : -2))
                                         .offset(y: hasAppeared ? 0 : 13)
-                                        .animation(.spring(response: 0.48, dampingFraction: 0.68).delay(0.30 + Double(index) * 0.035), value: hasAppeared)
+                                        .animation(.spring(response: 0.48, dampingFraction: 0.68).delay(0.30), value: hasAppeared)
                                     }
                                 }
                                 .padding(.vertical, 7)
@@ -189,7 +189,7 @@ struct FolioHomeExperience: View {
                 Text(book.timeLeftLabel)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(cream.opacity(0.58))
-                if book.totalPages ?? 0 > 0 {
+                if (book.totalPages ?? 0) > 0 {
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
                             Capsule().fill(.white.opacity(0.10))
