@@ -221,7 +221,7 @@ struct FolioStatsTab: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 18)
-        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).folioGlassSurface(cornerRadius: 16)
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FolioPalette.border, lineWidth: 1))
     }
 }
