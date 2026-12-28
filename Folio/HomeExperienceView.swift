@@ -252,8 +252,9 @@ struct FolioHomeExperience: View {
                 Image(systemName: "arrow.right").foregroundStyle(gold)
             }
             .padding(17)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(gold.opacity(0.2), lineWidth: 0.8))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .folioGlassSurface(cornerRadius: 16)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(gold.opacity(0.2), lineWidth: 0.8))
         }
         .buttonStyle(FolioShelfPressStyle())
     }
