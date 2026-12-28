@@ -143,8 +143,7 @@ struct WelcomeView: View {
     private var shelfChapter: some View {
         VStack(spacing: 18) {
             chapterEyebrow("01 · BUILD YOUR COLLECTION")
-            Text("Every story
-gets its own place.")
+            Text("Every story\ngets its own place.")
                 .font(.system(size: 36, weight: .regular, design: .serif))
                 .tracking(-1.1)
                 .multilineTextAlignment(.center)
@@ -213,8 +212,7 @@ gets its own place.")
     private var collectChapter: some View {
         VStack(spacing: 18) {
             chapterEyebrow("02 · COLLECT & CONNECT")
-            Text("Your worlds,
-one home.")
+            Text("Your worlds,\none home.")
                 .font(.system(size: 37, weight: .regular, design: .serif))
                 .tracking(-1.1)
                 .multilineTextAlignment(.center)
@@ -256,8 +254,7 @@ one home.")
     private var readingChapter: some View {
         VStack(spacing: 18) {
             chapterEyebrow("03 · MAKE IT YOURS")
-            Text("Settle in.
-Start anywhere.")
+            Text("Settle in.\nStart anywhere.")
                 .font(.system(size: 38, weight: .regular, design: .serif))
                 .tracking(-1.1)
                 .multilineTextAlignment(.center)
@@ -281,7 +278,7 @@ Start anywhere.")
                         .font(.system(size: 9, weight: .bold, design: .rounded))
                         .tracking(1.7)
                         .foregroundStyle(gold)
-                    Text(library.books.isEmpty ? "Your first story is waiting." : "(library.books.count) stories are already on your shelves.")
+                    Text(library.books.isEmpty ? "Your first story is waiting." : "\(library.books.count) stories are already on your shelves.")
                         .font(.system(size: 17, design: .serif))
                         .foregroundStyle(cream)
                         .multilineTextAlignment(.center)
