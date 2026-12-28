@@ -10,6 +10,8 @@ struct BookPreview3D: View {
     @State private var allow3DRotate = true
     @State private var coverUIImage: UIImage?
     @State private var detailTab = 0
+    @State private var previewAppeared = false
+    @Namespace private var detailTabAnimation
 
     private var liveBook: Book {
         library.books.first(where: { $0.id == book.id }) ?? book
@@ -61,6 +63,10 @@ struct BookPreview3D: View {
                         allowDrag: allow3DRotate
                     )
                     .frame(height: 300)
+                    .scaleEffect(previewAppeared ? 1 : 0.72)
+                    .opacity(previewAppeared ? 1 : 0)
+                    .rotation3DEffect(.degrees(previewAppeared ? 0 : -11), axis: (x: 1, y: 0.35, z: 0))
+                    .shadow(color: FolioPalette.gold.opacity(previewAppeared ? 0.16 : 0), radius: 30, x: 0, y: 12)
 
                     Button { allow3DRotate.toggle() } label: {
                         VStack(spacing: 4) {
@@ -170,6 +176,11 @@ struct BookPreview3D: View {
                 .padding(.bottom, 26)
             }
         }
+        .onAppear {
+            withAnimation(.spring(response: 0.82, dampingFraction: 0.72).delay(0.08)) {
+                previewAppeared = true
+            }
+        }
         .task {
             if let str = liveBook.coverURL,
                let url = URL(string: str),
@@ -183,14 +194,21 @@ struct BookPreview3D: View {
 
     private func tabSegment(_ title: String, _ idx: Int) -> some View {
         let active = detailTab == idx
-        return Button { detailTab = idx } label: {
+        return Button {
+            SoundEffects.softTap()
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.62)) { detailTab = idx }
+        } label: {
             VStack(spacing: 8) {
                 Text(title)
                     .font(.subheadline.weight(active ? .semibold : .regular))
                     .foregroundStyle(active ? FolioPalette.gold : FolioPalette.muted)
-                Rectangle()
-                    .fill(active ? FolioPalette.gold : FolioPalette.border)
-                    .frame(height: active ? 2 : 1)
+                ZStack {
+                    Rectangle().fill(FolioPalette.border).frame(height: 1)
+                    if active {
+                        Capsule().fill(FolioPalette.gold).frame(height: 3)
+                            .matchedGeometryEffect(id: "preview-detail-tab", in: detailTabAnimation)
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
         }
@@ -242,6 +260,11 @@ private struct HardcoverStageView: UIViewRepresentable {
         node.name = "hardcover"
         node.eulerAngles = SCNVector3(-0.08, 0.42, 0.03)
         scene.rootNode.addChildNode(node)
+        let idleTurn = SCNAction.sequence([
+            SCNAction.rotateBy(x: 0, y: 0.10, z: 0, duration: 1.8),
+            SCNAction.rotateBy(x: 0, y: -0.10, z: 0, duration: 1.8)
+        ])
+        node.runAction(.repeatForever(idleTurn), forKey: "gentle-idle-turn")
 
         let light = SCNNode()
         light.light = SCNLight()
@@ -254,8 +277,11 @@ private struct HardcoverStageView: UIViewRepresentable {
 let cam = SCNNode()
 cam.camera = SCNCamera()
 cam.camera?.fieldOfView = 35
-cam.position = SCNVector3(0, 0, 7.6)
+cam.position = SCNVector3(0, 0, 8.4)
 scene.rootNode.addChildNode(cam)
+let cinematicPush = SCNAction.move(to: SCNVector3(0, 0, 7.0), duration: 1.15)
+cinematicPush.timingMode = .easeInEaseOut
+cam.runAction(cinematicPush, forKey: "cinematic-push-in")
 view.scene = scene
 return view
 }
