@@ -3,6 +3,7 @@ import WidgetKit
 
 @MainActor
 final class LibraryStore: ObservableObject {
+    @Published private(set) var isReady = false
     @Published var books: [Book] = [] {
         didSet { save() }
     }
@@ -15,6 +16,8 @@ final class LibraryStore: ObservableObject {
         } else {
             books = []
         }
+        // Local library hydration is complete before the first screen is revealed.
+        isReady = true
     }
 
     var continueReadingBook: Book? {
