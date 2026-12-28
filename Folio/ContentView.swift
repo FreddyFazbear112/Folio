@@ -76,9 +76,10 @@ struct ContentView: View {
         }
         .animation(.spring(response: 0.48, dampingFraction: 0.84), value: tab)
         .task {
-            // LibraryStore is initialised before this view; this branded hand-off avoids a blank launch frame.
-            try? await Task.sleep(for: .milliseconds(1150))
-            withAnimation(.easeInOut(duration: 0.55)) { launchFinished = true }
+            // Wait for the persisted library to hydrate instead of showing a timer pretending to load data.
+            while !library.isReady && !Task.isCancelled { await Task.yield() }
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.48)) { launchFinished = true }
         }
         .preferredColorScheme(.dark)
         .sheet(item: $selectedBook) { book in
