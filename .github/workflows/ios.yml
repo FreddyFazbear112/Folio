@@ -32,7 +32,7 @@ jobs:
           bash Scripts/InstallVisualAssets.sh
           test -s Folio/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           python3 -m json.tool Folio/Assets.xcassets/AppIcon.appiconset/Contents.json >/dev/null
-          sips -g pixelWidth -g pixelHeight Folio/Assets.xcassets/AppIcon.appiconset/Contents.json
+          sips -g pixelWidth -g pixelHeight Folio/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Cache Swift packages
         uses: actions/cache@v4
