@@ -58,7 +58,7 @@ struct ProfileView: View {
                             TextField("A line or two about your reading life", text: $bio, axis: .vertical)
                                 .lineLimit(2...4).textFieldStyle(.roundedBorder)
                         }
-                         .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+                         .padding(19).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 14) {
                             Text("YOUR FOLIO")
@@ -80,7 +80,7 @@ struct ProfileView: View {
                             .buttonStyle(.plain)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+                        .padding(19).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
                         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 14) {
@@ -124,7 +124,7 @@ struct ProfileView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                         .padding(19).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
+                         .padding(19).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
                     }
                         SteamAccountSection()
                     .padding(.horizontal, 18)
@@ -269,7 +269,7 @@ private struct SteamAccountSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(19)
-        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(FolioPalette.border, lineWidth: 1))
         .task { await steam.restoreSession() }
     }
@@ -338,7 +338,7 @@ struct FolioGamesExperience: View {
                             .buttonStyle(.plain)
                         }
                         .padding(14)
-                        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(FolioPalette.gold.opacity(0.22), lineWidth: 1))
 
                         HStack(spacing: 10) {
@@ -454,7 +454,7 @@ struct FolioGamesExperience: View {
             Text(title).font(.system(size: 19, design: .serif)).foregroundStyle(FolioPalette.cream)
             Text(message).font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted).multilineTextAlignment(.center)
             Button(button, action: action).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(FolioPalette.gold).padding(.top, 4)
-        }.frame(maxWidth: .infinity).padding(24).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+        }.frame(maxWidth: .infinity).padding(24).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
     }
 
     @MainActor
@@ -1263,7 +1263,7 @@ private struct SteamAchievementsPage: View {
             Text("Steam publishes global unlock percentages, not exact owner counts. Difficulty and rarity are Folio estimates based on that percentage.")
                 .font(.system(size: 9, design: .serif)).lineSpacing(3).foregroundStyle(FolioPalette.muted)
         }
-        .padding(16).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+        .padding(16).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(FolioPalette.gold.opacity(0.20), lineWidth: 1))
     }
 
@@ -1312,7 +1312,7 @@ private struct SteamAchievementsPage: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .padding(16).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+        .padding(16).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(FolioPalette.gold.opacity(0.20), lineWidth: 1))
     }
 
@@ -1389,7 +1389,7 @@ struct FolioStampsExperience: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(15).background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 18))
+                    .padding(15).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).folioGlassSurface(cornerRadius: 18)
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(FolioPalette.gold.opacity(0.22), lineWidth: 1))
 
                     HStack {
@@ -1406,7 +1406,7 @@ struct FolioStampsExperience: View {
                                 .font(.system(size: 12, design: .serif)).foregroundStyle(FolioPalette.muted).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(28)
-                        .background(FolioPalette.card, in: RoundedRectangle(cornerRadius: 22))
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).folioGlassSurface(cornerRadius: 22)
                     } else {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
                             ForEach(Array(finishedBooks.enumerated()), id: \.element.id) { index, book in
