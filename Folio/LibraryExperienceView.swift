@@ -150,8 +150,9 @@ struct FolioLibraryExperience: View {
         }
         .padding(.horizontal, 15)
         .frame(height: 49)
-        .background(FolioPalette.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(FolioPalette.gold.opacity(0.19), lineWidth: 0.8))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .folioGlassSurface(cornerRadius: 13)
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(FolioPalette.gold.opacity(0.19), lineWidth: 0.8))
     }
 
     private var shelfContent: some View {
