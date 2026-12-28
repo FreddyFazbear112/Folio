@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var selectedBook: Book?
     @State private var readerBook: Book?
     @State private var showImport = false
+    @State private var launchFinished = false
     @Namespace private var dockMotion
 
     var body: some View {
@@ -47,7 +48,9 @@ struct ContentView: View {
                     .ignoresSafeArea()
             }
 
-            if !hasWelcomed {
+            if !launchFinished {
+                FolioLaunchScreen().transition(.opacity).zIndex(10)
+            } else if !hasWelcomed {
                 WelcomeView {
                     withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
                         hasWelcomed = true
@@ -72,6 +75,11 @@ struct ContentView: View {
             }
         }
         .animation(.spring(response: 0.48, dampingFraction: 0.84), value: tab)
+        .task {
+            // LibraryStore is initialised before this view; this branded hand-off avoids a blank launch frame.
+            try? await Task.sleep(for: .milliseconds(1150))
+            withAnimation(.easeInOut(duration: 0.55)) { launchFinished = true }
+        }
         .preferredColorScheme(.dark)
         .sheet(item: $selectedBook) { book in
             BookPreview3D(book: book) { target in
@@ -155,6 +163,7 @@ struct ContentView: View {
         }
         .shadow(color: .black.opacity(0.34), radius: 22, x: 0, y: 11)
         .shadow(color: FolioPalette.gold.opacity(0.07), radius: 18, x: 0, y: 0)
+        .modifier(FolioNativeGlassCapsule())
     }
 
     private func dockButton(_ target: FolioTab, title: String, symbol: String) -> some View {
@@ -376,5 +385,34 @@ struct FolioCoverCard: View {
                 .multilineTextAlignment(.center)
                 .padding(6)
         }
+    }
+}
+
+
+private struct FolioNativeGlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.glassEffect(.regular.interactive(), in: Capsule()) }
+        else { content }
+    }
+}
+
+private struct FolioLaunchScreen: View {
+    @State private var breathe = false
+    var body: some View {
+        ZStack {
+            Image("LibraryRoom").resizable().scaledToFill().ignoresSafeArea()
+            LinearGradient(colors: [.black.opacity(0.42), FolioPalette.bg.opacity(0.88), .black.opacity(0.96)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            RadialGradient(colors: [FolioPalette.gold.opacity(0.20), .clear], center: .center, startRadius: 5, endRadius: 310).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Image("FolioEmblem").resizable().scaledToFit().frame(width: 142, height: 142)
+                    .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 27, style: .continuous).stroke(FolioPalette.gold.opacity(0.38), lineWidth: 1))
+                    .shadow(color: FolioPalette.gold.opacity(0.18), radius: 28, x: 0, y: 8).scaleEffect(breathe ? 1.035 : 0.97)
+                Text("Folio").font(.system(size: 49, design: .serif)).tracking(-1.5).foregroundStyle(FolioPalette.cream)
+                Text("PREPARING YOUR READING SPACE").font(.system(size: 9, weight: .semibold)).tracking(2.1).foregroundStyle(FolioPalette.gold.opacity(0.86))
+                ProgressView().tint(FolioPalette.gold).frame(width: 120).padding(.top, 8)
+                Text("Gathering your library…").font(.system(size: 11, design: .serif)).foregroundStyle(FolioPalette.cream.opacity(0.52))
+            }
+        }.onAppear { withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { breathe = true } }
     }
 }
