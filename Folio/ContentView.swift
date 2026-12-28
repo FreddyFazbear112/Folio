@@ -12,7 +12,7 @@ enum FolioPalette {
     static let goldSoft = Color(red: 0.85, green: 0.71, blue: 0.49).opacity(0.13)
 }
 
-enum FolioTab: Hashable { case home, library, discover, stats, more }
+enum FolioTab: Hashable { case home, library, discover, games, stats, stamps, more }
 
 struct ContentView: View {
     @EnvironmentObject var library: LibraryStore
@@ -120,19 +120,25 @@ struct ContentView: View {
             FolioLibraryExperience(onSelect: { selectedBook = $0 }, onImport: { showImport = true })
         case .discover:
             CommunityView()
+        case .games:
+            FolioGamesExperience()
         case .stats:
             FolioStatsTab()
+        case .stamps:
+            FolioStampsExperience()
         case .more:
             ProfileView()
         }
     }
 
     private var liquidGlassDock: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             dockButton(.home, title: "Home", symbol: "house.fill")
             dockButton(.library, title: "Library", symbol: "books.vertical.fill")
             dockButton(.discover, title: "Discover", symbol: "sparkle.magnifyingglass")
+            dockButton(.games, title: "Games", symbol: "gamecontroller.fill")
             dockButton(.stats, title: "Stats", symbol: "chart.bar.xaxis")
+            dockButton(.stamps, title: "Stamps", symbol: "rosette")
             dockButton(.more, title: "More", symbol: "ellipsis")
         }
         .padding(.horizontal, 7)
