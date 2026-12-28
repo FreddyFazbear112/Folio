@@ -68,7 +68,7 @@ struct CommunityView: View {
                                 }
                                 Spacer()
                                 Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(FolioPalette.gold)
-                            }.padding(10).background(FolioPalette.card.opacity(0.92), in: RoundedRectangle(cornerRadius: 13))
+                            }.padding(10).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13, style: .continuous)).folioGlassSurface(cornerRadius: 13)
                         }
                     }
                 }
@@ -92,7 +92,7 @@ struct CommunityView: View {
                 RoundedRectangle(cornerRadius: 12).fill(LinearGradient(colors: [color, color.opacity(0.38)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 Image(systemName: symbol).font(.system(size: 28, weight: .ultraLight)).foregroundStyle(.white.opacity(0.38)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(10)
                 Text(title).font(.system(size: 12, design: .serif)).foregroundStyle(.white).padding(10)
-            }.frame(height: 88).overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.09), lineWidth: 0.8))
+            }.frame(height: 88).folioGlassSurface(cornerRadius: 12).overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.09), lineWidth: 0.8))
         }.buttonStyle(.plain)
     }
 

@@ -5,13 +5,13 @@ on:
   push:
     branches:
       - main
+      - holiday/folio-cinematic-refresh
   workflow_dispatch:
 
-# A shared concurrency group cancels older pending runs during rapid commits.
-# Give each run its own group so every queued build can start.
+# Keep one build per branch. New commits supersede queued builds so the latest app is what gets tested.
 concurrency:
-  group: folio-ios-${{ github.run_id }}
-  cancel-in-progress: false
+  group: folio-ios-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   sideloadable-ipa:
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
 
       - name: Install Folio artwork and app icon
         run: |
